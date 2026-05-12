@@ -6,6 +6,7 @@ import { useProjectStore } from '@/stores/projectStore';
 import { useCinematicStore } from '@/stores/cinematicStore';
 import { useStoryboardStore } from '@/stores/storyboardStore';
 import { projectsApi } from '@/services/api';
+import { useAuth } from '@/contexts/AuthContext';
 
 const EXAMPLE_PROMPTS = [
   'A lone astronaut discovers alien ruins on Mars at sunset',
@@ -21,9 +22,14 @@ export function CreateHero() {
   const { setPrompt: storePrompt } = useProjectStore();
   const cinematic = useCinematicStore();
   const { generateStoryboard } = useStoryboardStore();
+  const { user, setShowAuth } = useAuth();
 
   const handleGenerate = async () => {
     if (!prompt.trim() || isCreating) return;
+    if (!user) {
+      setShowAuth(true);
+      return;
+    }
     setIsCreating(true);
     try {
       // 1. Create project via API

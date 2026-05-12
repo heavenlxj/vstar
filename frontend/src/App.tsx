@@ -1,4 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router';
+import { AuthProvider } from '@/contexts/AuthContext';
+import { AuthModal } from '@/components/AuthModal';
 import { Navigation } from '@/components/Navigation';
 import CreatePage from '@/pages/CreatePage';
 import StoryboardPage from '@/pages/StoryboardPage';
@@ -11,6 +13,7 @@ import WorkflowPage from '@/pages/WorkflowPage';
 export default function App() {
   return (
     <BrowserRouter>
+      <AuthProvider>
       <div className="relative min-h-screen overflow-hidden">
         {/* Background Effects */}
         <div className="fixed inset-0 z-0">
@@ -21,6 +24,7 @@ export default function App() {
 
         {/* Navigation */}
         <Navigation />
+        <AuthModal />
 
         {/* Routes */}
         <main className="relative z-10">
@@ -39,6 +43,7 @@ export default function App() {
           </Routes>
         </main>
       </div>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

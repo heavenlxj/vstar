@@ -1,6 +1,8 @@
+import { useState, useRef, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { motion } from 'motion/react';
-import { Clapperboard, Sparkles, BookOpen, Users, Film, LayoutTemplate, FolderOpen, User, Workflow } from 'lucide-react';
+import { Clapperboard, Sparkles, BookOpen, Users, Film, LayoutTemplate, FolderOpen, User, Workflow, LogOut } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 const NAV_ITEMS = [
   { path: '/', label: 'Create', icon: Sparkles },
@@ -17,6 +19,17 @@ const RIGHT_ITEMS = [
 
 export function Navigation() {
   const location = useLocation();
+  const { user, setShowAuth, signOut } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
 
   return (
     <motion.nav
@@ -80,9 +93,45 @@ export function Navigation() {
             </NavLink>
           ))}
           <div className="w-px h-6 bg-white/10" />
-          <button className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center hover:opacity-90 transition-opacity">
-            <User className="w-4 h-4 text-white" />
-          </button>
+          <div className="relative" ref={menuRef}>
+            {user ? (
+              <>
+                <button
+                  onClick={() => setMenuOpen(!menuOpen)}
+                  className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center hover:opacity-90 transition-opacity ring-2 ring-transparent hover:ring-white/20"
+                >
+                  {user.user_metadata?.avatar_url ? (
+                    <img src={user.user_metadata.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
+                  ) : (
+                    <span className="text-xs font-bold text-white">
+                      {(user.email || 'U')[0].toUpperCase()}
+                    </span>
+                  )}
+                </button>
+                {menuOpen && (
+                  <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-white/10 bg-[rgba(15,15,25,0.95)] backdrop-blur-xl shadow-2xl overflow-hidden z-50">
+                    <div className="px-4 py-3 border-b border-white/5">
+                      <p className="text-sm text-white truncate">{user.email}</p>
+                    </div>
+                    <button
+                      onClick={async () => { setMenuOpen(false); await signOut(); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white/60 hover:text-white hover:bg-white/5 transition-colors"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      Sign Out
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <button
+                onClick={() => setShowAuth(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white text-sm font-medium transition-all"
+              >
+                Sign In
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </motion.nav>
