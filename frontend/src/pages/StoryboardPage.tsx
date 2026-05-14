@@ -1,383 +1,334 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router';
-import { motion, AnimatePresence } from 'motion/react';
+import { useNavigate, useParams } from 'react-router';
+import { AnimatePresence, motion } from 'motion/react';
 import {
-  BookOpen, Play, Image, Video, Loader2, Check, X, 
-  GripVertical, Trash2, Plus, Wand2, Camera, Sun, Move,
-  ChevronRight, Sparkles,
+  ChevronRight,
+  ChevronLeft,
+  Play,
+  X,
+  PanelLeftClose,
+  PanelRightClose,
+  Users,
+  Wand2,
 } from 'lucide-react';
 import { useStoryboardStore } from '@/stores/storyboardStore';
-import { useProjectStore } from '@/stores/projectStore';
+import { useCharacterStore } from '@/stores/characterStore';
 import { useCinematicStore } from '@/stores/cinematicStore';
-import { promptApi, aiDirectorApi } from '@/services/api';
 import { useShotPolling } from '@/hooks/useShotPolling';
+import { promptApi } from '@/services/api';
+import {
+  AIDirectorPanel,
+  ShotGrid,
+  CinematicPanel,
+  TimelinePreview,
+} from '@/components/storyboard';
+import { CastDrawer } from '@/components/cast';
+import { cn } from '@/lib/utils';
+import { toast } from '@/design/atoms';
 
+/**
+ * Storyboard Studio — three-column AI Director cockpit.
+ *
+ *   ┌────────────┬───────────────────────────────────────────┬───────────┐
+ *   │ AIDirector │ ShotGrid (responsive 1-4 cols)            │ Cinematic │
+ *   │ (260-300)  │                                           │ (300-340) │
+ *   ├────────────┴───────────────────────────────────────────┴───────────┤
+ *   │ TimelinePreview                                                    │
+ *   └────────────────────────────────────────────────────────────────────┘
+ *
+ * Each rail can be individually collapsed; the layout stretches the grid
+ * accordingly. State for selection / batch generation lives in the store, so
+ * page-level state stays purely UI (rail visibility + the prompt-preview dialog).
+ */
 export default function StoryboardPage() {
   const { id: projectId } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const {
-    shots, selectedShotId, isGenerating, isLoading, error,
-    loadShots, generateStoryboard, generateShotMedia, batchGenerate,
-    updateShot, deleteShot, selectShot, clearError,
+    shots,
+    isGenerating,
+    error,
+    loadShots,
+    batchGenerate,
+    clearError,
   } = useStoryboardStore();
-  const { prompt } = useProjectStore();
   const cinematic = useCinematicStore();
-  const [previewPrompt, setPreviewPrompt] = useState<string | null>(null);
+  const loadCharacters = useCharacterStore((s) => s.load);
 
-  // Poll for async generation status
+  const [leftOpen, setLeftOpen] = useState(true);
+  const [rightOpen, setRightOpen] = useState(true);
+  const [castOpen, setCastOpen] = useState(false);
+  const [previewState, setPreviewState] = useState<
+    { shotId: string; prompt: string | null; loading: boolean } | null
+  >(null);
+
   useShotPolling(projectId);
 
   useEffect(() => {
     if (projectId) {
-      loadShots(projectId);
+      void loadShots(projectId);
+      void loadCharacters(projectId);
     }
-  }, [projectId]);
+  }, [projectId, loadShots, loadCharacters]);
+
+  // ─── Bulk actions wired to the toolbar ──────────────────────────────
+  const pendingShots = shots.filter((s) => s.generation_status === 'pending');
 
   const handleGenerateAll = () => {
-    const pendingShots = shots.filter((s) => s.generation_status === 'pending');
-    if (pendingShots.length > 0) {
-      batchGenerate(pendingShots.map((s) => s.id));
+    if (pendingShots.length === 0) {
+      toast.info('Nothing to queue', 'Every shot is either ready or already in flight.');
+      return;
     }
+    void batchGenerate(pendingShots.map((s) => s.id));
+    toast.info(`Queued ${pendingShots.length} shots`, 'You can keep editing while they render.');
   };
 
-  const handlePreviewPrompt = async (shotId: string) => {
+  // ─── Compiled-prompt preview ─────────────────────────────────────────
+  const handlePreview = async (shotId: string) => {
     const shot = shots.find((s) => s.id === shotId);
     if (!shot) return;
+    setPreviewState({ shotId, prompt: null, loading: true });
     try {
-      const result = await promptApi.compile({
+      const res = await promptApi.compile({
         description: shot.description,
         cinematic: {
           genre: cinematic.genre,
-          color_palette: cinematic.style.colorPalette,
+          color_palette: shot.color_palette || cinematic.style.colorPalette,
           lighting: shot.lighting || cinematic.style.lighting,
           camera_motion: shot.camera_motion || cinematic.style.cameraMoveset,
-          camera_body: cinematic.camera.camera,
-          lens: cinematic.camera.lens,
-          focal_length: cinematic.camera.focalLength,
-          aperture: cinematic.camera.aperture,
+          camera_body: shot.camera_body || cinematic.camera.camera,
+          lens: shot.lens || cinematic.camera.lens,
+          focal_length: shot.focal_length ?? cinematic.camera.focalLength,
+          aperture: shot.aperture ?? cinematic.camera.aperture,
         },
       });
-      setPreviewPrompt(result.compiled_prompt);
+      setPreviewState({ shotId, prompt: res.compiled_prompt, loading: false });
     } catch {
-      setPreviewPrompt(null);
+      setPreviewState({ shotId, prompt: null, loading: false });
+      toast.danger('Preview failed', 'Could not compile the prompt for that shot.');
     }
   };
 
-  const selectedShot = shots.find((s) => s.id === selectedShotId);
-
   return (
-    <div className="min-h-screen pt-20 px-6 pb-24">
-      <div className="max-w-7xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center gap-3">
-            <BookOpen className="w-6 h-6 text-blue-400" />
-            <h1 className="text-2xl font-bold">Storyboard Studio</h1>
-            {shots.length > 0 && (
-              <span className="text-sm text-white/40 ml-2">{shots.length} shots</span>
-            )}
-          </div>
-          <div className="flex items-center gap-3">
-            {shots.length > 0 && (
-              <>
-                <button
-                  onClick={handleGenerateAll}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/30 text-green-300 hover:bg-green-500/30 transition-all text-sm"
-                >
-                  <Play className="w-4 h-4" />
-                  Generate All
-                </button>
-                <button
-                  onClick={() => projectId && navigate(`/project/${projectId}/editor`)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500/20 to-blue-500/20 border border-cyan-500/30 text-cyan-300 hover:bg-cyan-500/30 transition-all text-sm"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                  To Editor
-                </button>
-              </>
-            )}
-          </div>
+    <div className="fixed inset-0 top-[72px] flex flex-col bg-[var(--vs-bg)]">
+      {/* ── Top toolbar ─────────────────────────────────────────────── */}
+      <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--vs-border)] bg-[var(--vs-surface)]/60 px-4 py-3 backdrop-blur-md">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => navigate('/')}
+            className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-white/55 hover:bg-white/[0.06] hover:text-white"
+          >
+            <ChevronLeft className="h-3.5 w-3.5" />
+            Create
+          </button>
+          <span className="text-white/20">/</span>
+          <h1 className="text-sm font-semibold text-white/90">Storyboard Studio</h1>
         </div>
 
-        {/* Error Banner */}
-        <AnimatePresence>
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              className="mb-4 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300 flex items-center justify-between"
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setLeftOpen((v) => !v)}
+            className={cn(
+              'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
+              leftOpen
+                ? 'bg-white/[0.06] text-white'
+                : 'text-white/40 hover:bg-white/[0.06] hover:text-white',
+            )}
+            aria-pressed={leftOpen}
+            aria-label="Toggle director panel"
+            title="Toggle director panel"
+          >
+            <PanelLeftClose className="h-3.5 w-3.5" />
+          </button>
+          <button
+            onClick={() => setRightOpen((v) => !v)}
+            className={cn(
+              'flex h-7 w-7 items-center justify-center rounded-md transition-colors',
+              rightOpen
+                ? 'bg-white/[0.06] text-white'
+                : 'text-white/40 hover:bg-white/[0.06] hover:text-white',
+            )}
+            aria-pressed={rightOpen}
+            aria-label="Toggle cinematic panel"
+            title="Toggle cinematic panel"
+          >
+            <PanelRightClose className="h-3.5 w-3.5" />
+          </button>
+
+          <div className="mx-2 h-5 w-px bg-white/10" aria-hidden />
+
+          <button
+            onClick={() => setCastOpen(true)}
+            className={cn(
+              'flex items-center gap-1.5 rounded-md border border-[var(--vs-accent-violet)]/30 bg-[var(--vs-accent-violet)]/8',
+              'px-3 py-1.5 text-xs text-[var(--vs-accent-violet)] transition-colors hover:bg-[var(--vs-accent-violet)]/15',
+            )}
+            aria-haspopup="dialog"
+            aria-expanded={castOpen}
+          >
+            <Users className="h-3.5 w-3.5" />
+            Cast
+          </button>
+
+          <button
+            onClick={handleGenerateAll}
+            disabled={isGenerating || pendingShots.length === 0}
+            className={cn(
+              'flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs transition-all',
+              pendingShots.length > 0
+                ? 'border-[var(--vs-success)]/30 bg-[var(--vs-success)]/10 text-[var(--vs-success)] hover:bg-[var(--vs-success)]/15'
+                : 'cursor-not-allowed border-white/10 bg-white/[0.02] text-white/30',
+            )}
+          >
+            <Play className="h-3.5 w-3.5" />
+            Generate all
+            {pendingShots.length > 0 && (
+              <span className="ml-1 rounded bg-black/30 px-1.5 py-0.5 text-[10px]">
+                {pendingShots.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            onClick={() => projectId && navigate(`/project/${projectId}/editor`)}
+            disabled={!projectId || shots.length === 0}
+            className={cn(
+              'flex items-center gap-1.5 rounded-md border border-[var(--vs-accent-cyan)]/30 bg-[var(--vs-accent-cyan)]/10 px-3 py-1.5 text-xs text-[var(--vs-accent-cyan)] transition-colors hover:bg-[var(--vs-accent-cyan)]/15',
+              (!projectId || shots.length === 0) && 'cursor-not-allowed opacity-40',
+            )}
+          >
+            To editor
+            <ChevronRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* ── Error banner ────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {error && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="flex items-center justify-between gap-3 border-b border-[var(--vs-danger)]/30 bg-[var(--vs-danger)]/10 px-4 py-2 text-xs text-[var(--vs-danger)]"
+          >
+            <span>{error}</span>
+            <button
+              onClick={clearError}
+              className="rounded p-1 hover:bg-white/[0.06]"
+              aria-label="Dismiss error"
             >
-              <span>{error}</span>
-              <button onClick={clearError}><X className="w-4 h-4" /></button>
+              <X className="h-3 w-3" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Cockpit columns ─────────────────────────────────────────── */}
+      <div className="flex min-h-0 flex-1 gap-3 p-3">
+        <AnimatePresence initial={false}>
+          {leftOpen && (
+            <motion.div
+              key="left"
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 280, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="flex-shrink-0 overflow-hidden"
+            >
+              <div className="h-full w-[280px]">
+                <AIDirectorPanel projectId={projectId} />
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
 
-        {/* Loading / Empty */}
-        {(isLoading || isGenerating) && (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 text-blue-400 animate-spin" />
-            <span className="ml-3 text-white/50">{isGenerating ? 'Generating storyboard...' : 'Loading shots...'}</span>
-          </div>
-        )}
-
-        {!isLoading && !isGenerating && shots.length === 0 && (
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-12 text-center">
-            <Sparkles className="w-12 h-12 text-purple-400 mx-auto mb-4" />
-            <p className="text-white/60 text-lg mb-2">No storyboard yet</p>
-            <p className="text-white/30 text-sm mb-6">Go to the Create page and describe your vision to generate a storyboard</p>
-            <button
-              onClick={() => navigate('/')}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 text-white font-medium"
-            >
-              Create New Story
-            </button>
-          </div>
-        )}
-
-        {/* Shot Grid */}
-        {shots.length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Shot List */}
-            <div className="lg:col-span-2 space-y-4">
-              {shots.map((shot, i) => (
-                <motion.div
-                  key={shot.id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.05 }}
-                  onClick={() => selectShot(shot.id)}
-                  className={`group relative rounded-xl border transition-all cursor-pointer ${
-                    selectedShotId === shot.id
-                      ? 'border-blue-500/50 bg-blue-500/5'
-                      : 'border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]'
-                  }`}
-                >
-                  <div className="flex gap-4 p-4">
-                    {/* Shot Number + Grip */}
-                    <div className="flex flex-col items-center gap-2 pt-1">
-                      <GripVertical className="w-4 h-4 text-white/20 opacity-0 group-hover:opacity-100 transition-opacity" />
-                      <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-sm font-bold text-white/60">
-                        {shot.shot_number}
-                      </div>
-                    </div>
-
-                    {/* Thumbnail / Status */}
-                    <div className="w-32 h-20 rounded-lg overflow-hidden bg-white/5 border border-white/10 flex-shrink-0 flex items-center justify-center">
-                      {shot.image_url || shot.video_url ? (
-                        <img
-                          src={shot.image_url || shot.video_url}
-                          alt={`Shot ${shot.shot_number}`}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : shot.generation_status === 'generating' ? (
-                        <Loader2 className="w-6 h-6 text-blue-400 animate-spin" />
-                      ) : shot.generation_status === 'completed' ? (
-                        <Check className="w-6 h-6 text-green-400" />
-                      ) : (
-                        <Camera className="w-6 h-6 text-white/20" />
-                      )}
-                    </div>
-
-                    {/* Shot Info */}
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-white/80 line-clamp-2 mb-2">{shot.description}</p>
-                      <div className="flex items-center gap-3 text-xs text-white/40">
-                        <span>{shot.duration}s</span>
-                        {shot.camera_motion && (
-                          <span className="flex items-center gap-1">
-                            <Move className="w-3 h-3" />
-                            {shot.camera_motion.replace(/_/g, ' ')}
-                          </span>
-                        )}
-                        {shot.lighting && (
-                          <span className="flex items-center gap-1">
-                            <Sun className="w-3 h-3" />
-                            {shot.lighting.replace(/_/g, ' ')}
-                          </span>
-                        )}
-                      </div>
-                      {/* Status Badge */}
-                      <div className="mt-2">
-                        <StatusBadge status={shot.generation_status} />
-                      </div>
-                    </div>
-
-                    {/* Actions */}
-                    <div className="flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); generateShotMedia(shot.id, 'video'); }}
-                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-blue-400"
-                        title="Generate video"
-                      >
-                        <Video className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); generateShotMedia(shot.id, 'image'); }}
-                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-purple-400"
-                        title="Generate image"
-                      >
-                        <Image className="w-4 h-4" />
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); deleteShot(shot.id); }}
-                        className="p-1.5 rounded-lg hover:bg-white/10 text-white/40 hover:text-red-400"
-                        title="Delete shot"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-
-            {/* Detail Panel */}
-            <div className="space-y-4">
-              {selectedShot ? (
-                <ShotDetailPanel
-                  shot={selectedShot}
-                  onUpdate={(data) => updateShot(selectedShot.id, data)}
-                  onPreviewPrompt={() => handlePreviewPrompt(selectedShot.id)}
-                  previewPrompt={previewPrompt}
-                />
-              ) : (
-                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-8 text-center">
-                  <p className="text-white/30 text-sm">Select a shot to view details</p>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function StatusBadge({ status }: { status: string }) {
-  const config: Record<string, { color: string; label: string }> = {
-    pending: { color: 'text-white/40 bg-white/5', label: 'Pending' },
-    generating: { color: 'text-blue-300 bg-blue-500/10', label: 'Generating...' },
-    completed: { color: 'text-green-300 bg-green-500/10', label: 'Ready' },
-    failed: { color: 'text-red-300 bg-red-500/10', label: 'Failed' },
-  };
-  const c = config[status] || config.pending;
-  return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs ${c.color}`}>
-      {c.label}
-    </span>
-  );
-}
-
-function ShotDetailPanel({
-  shot,
-  onUpdate,
-  onPreviewPrompt,
-  previewPrompt,
-}: {
-  shot: any;
-  onUpdate: (data: any) => void;
-  onPreviewPrompt: () => void;
-  previewPrompt: string | null;
-}) {
-  const [description, setDescription] = useState(shot.description);
-  const [duration, setDuration] = useState(String(shot.duration));
-
-  useEffect(() => {
-    setDescription(shot.description);
-    setDuration(String(shot.duration));
-  }, [shot.id]);
-
-  return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 space-y-4">
-      <h3 className="text-sm font-semibold text-white/70 uppercase tracking-wider">
-        Shot #{shot.shot_number}
-      </h3>
-
-      {/* Preview */}
-      {(shot.image_url || shot.video_url) && (
-        <div className="rounded-lg overflow-hidden border border-white/10">
-          {shot.video_url ? (
-            <video src={shot.video_url} controls className="w-full" />
-          ) : (
-            <img src={shot.image_url} alt="" className="w-full" />
+        <main
+          className={cn(
+            'flex-1 overflow-hidden rounded-[var(--vs-radius-md)]',
+            'border border-[var(--vs-border)] bg-white/[0.015]',
           )}
-        </div>
-      )}
+        >
+          <ShotGrid
+            onPreview={handlePreview}
+            onCreateNew={() => navigate('/')}
+            onAssignCast={() => setCastOpen(true)}
+          />
+        </main>
 
-      {/* Description */}
-      <div>
-        <label className="text-xs text-white/40 mb-1 block">Description</label>
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          onBlur={() => description !== shot.description && onUpdate({ description })}
-          rows={3}
-          className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white/80 resize-none focus:outline-none focus:border-blue-500/50"
-        />
+        <AnimatePresence initial={false}>
+          {rightOpen && (
+            <motion.div
+              key="right"
+              initial={{ width: 0, opacity: 0 }}
+              animate={{ width: 320, opacity: 1 }}
+              exit={{ width: 0, opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              className="flex-shrink-0 overflow-hidden"
+            >
+              <div className="h-full w-[320px]">
+                <CinematicPanel />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
-      {/* Duration */}
-      <div>
-        <label className="text-xs text-white/40 mb-1 block">Duration (seconds)</label>
-        <input
-          type="number"
-          value={duration}
-          onChange={(e) => setDuration(e.target.value)}
-          onBlur={() => parseFloat(duration) !== shot.duration && onUpdate({ duration: parseFloat(duration) })}
-          min={1}
-          max={30}
-          step={0.5}
-          className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white/80 focus:outline-none focus:border-blue-500/50"
-        />
-      </div>
+      {/* ── Bottom timeline ─────────────────────────────────────────── */}
+      <TimelinePreview />
 
-      {/* Camera & Lighting */}
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="text-xs text-white/40 mb-1 block">Camera</label>
-          <div className="text-sm text-white/60 bg-white/5 border border-white/10 rounded-lg px-3 py-2">
-            {(shot.camera_motion || 'inherit').replace(/_/g, ' ')}
-          </div>
-        </div>
-        <div>
-          <label className="text-xs text-white/40 mb-1 block">Lighting</label>
-          <div className="text-sm text-white/60 bg-white/5 border border-white/10 rounded-lg px-3 py-2">
-            {(shot.lighting || 'inherit').replace(/_/g, ' ')}
-          </div>
-        </div>
-      </div>
+      {/* ── Cast drawer ────────────────────────────────────────────── */}
+      <CastDrawer open={castOpen} onClose={() => setCastOpen(false)} projectId={projectId} />
 
-      {/* Preview Prompt */}
-      <button
-        onClick={onPreviewPrompt}
-        className="w-full flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-white/5 border border-white/10 text-sm text-white/50 hover:text-white/80 hover:bg-white/10 transition-all"
-      >
-        <Wand2 className="w-3.5 h-3.5" />
-        Preview Compiled Prompt
-      </button>
-
-      {previewPrompt && (
-        <div className="bg-black/30 border border-white/10 rounded-lg p-3">
-          <p className="text-xs text-white/30 mb-1">Compiled prompt:</p>
-          <p className="text-xs text-white/60 leading-relaxed">{previewPrompt}</p>
-        </div>
-      )}
-
-      {/* Generation Status */}
-      <div className="pt-2 border-t border-white/5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-white/30">Status</span>
-          <StatusBadge status={shot.generation_status} />
-        </div>
-        {shot.generation_model && (
-          <div className="flex items-center justify-between mt-1">
-            <span className="text-xs text-white/30">Model</span>
-            <span className="text-xs text-white/50">{shot.generation_model}</span>
-          </div>
+      {/* ── Compiled-prompt preview dialog ─────────────────────────── */}
+      <AnimatePresence>
+        {previewState && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-6"
+            onClick={() => setPreviewState(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.96, y: 12 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.96 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl rounded-2xl border border-[var(--vs-border)] bg-[var(--vs-surface)] shadow-[var(--vs-shadow-s4)]"
+            >
+              <header className="flex items-center justify-between border-b border-[var(--vs-border)] px-5 py-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-white/90">
+                  <Wand2 className="h-4 w-4 text-[var(--vs-accent-violet)]" />
+                  Compiled prompt · Shot #{shots.find((s) => s.id === previewState.shotId)?.shot_number}
+                </div>
+                <button
+                  onClick={() => setPreviewState(null)}
+                  className="rounded-md p-1.5 text-white/50 hover:bg-white/[0.06] hover:text-white"
+                  aria-label="Close prompt preview"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </header>
+              <div className="max-h-[60vh] overflow-y-auto px-5 py-4">
+                {previewState.loading ? (
+                  <div className="flex items-center justify-center gap-2 py-10 text-sm text-white/45">
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--vs-accent)] border-t-transparent" />
+                    Compiling…
+                  </div>
+                ) : previewState.prompt ? (
+                  <pre className="whitespace-pre-wrap rounded-lg bg-black/40 p-4 text-xs leading-relaxed text-white/75 ring-1 ring-inset ring-white/10">
+                    {previewState.prompt}
+                  </pre>
+                ) : (
+                  <p className="py-6 text-center text-sm text-white/40">
+                    No prompt available.
+                  </p>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
     </div>
   );
 }

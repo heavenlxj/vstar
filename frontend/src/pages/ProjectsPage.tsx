@@ -1,139 +1,270 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { motion } from 'motion/react';
-import {
-  FolderOpen, Plus, Trash2, Clock, Film, Loader2,
-} from 'lucide-react';
+import { FolderOpen, LayoutGrid, List, Plus, Search } from 'lucide-react';
 import { projectsApi } from '@/services/api';
+import { ProjectCard, type ProjectSummary } from '@/components/projects';
+import {
+  EmptyState,
+  Pill,
+  SectionTitle,
+  Skeleton,
+  toast,
+} from '@/design/atoms';
+import { cn } from '@/lib/utils';
+
+type StatusFilter = 'all' | 'draft' | 'storyboarding' | 'generating' | 'ready' | 'exported';
+type ViewMode = 'grid' | 'list';
+
+const STATUS_FILTERS: { id: StatusFilter; label: string }[] = [
+  { id: 'all', label: 'All' },
+  { id: 'draft', label: 'Drafts' },
+  { id: 'storyboarding', label: 'Storyboarding' },
+  { id: 'generating', label: 'Generating' },
+  { id: 'ready', label: 'Ready' },
+  { id: 'exported', label: 'Exported' },
+];
 
 export default function ProjectsPage() {
   const navigate = useNavigate();
-  const [projects, setProjects] = useState<any[]>([]);
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState<StatusFilter>('all');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
   useEffect(() => {
-    loadProjects();
+    let cancelled = false;
+    (async () => {
+      setIsLoading(true);
+      try {
+        const data = await projectsApi.list();
+        if (!cancelled) setProjects(data ?? []);
+      } catch (e: unknown) {
+        toast.danger(
+          'Failed to load projects',
+          e instanceof Error ? e.message : 'Network error',
+        );
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const loadProjects = async () => {
-    setIsLoading(true);
-    try {
-      const data = await projectsApi.list();
-      setProjects(data || []);
-    } catch (e) {
-      console.error('Failed to load projects:', e);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return projects.filter((p) => {
+      if (status !== 'all' && p.status !== status) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        p.prompt?.toLowerCase().includes(q)
+      );
+    });
+  }, [projects, search, status]);
 
   const handleDelete = async (id: string) => {
+    const p = projects.find((x) => x.id === id);
+    if (!p) return;
+    if (!window.confirm(`Delete "${p.name}"? This cannot be undone.`)) return;
+    const prev = projects;
+    setProjects((s) => s.filter((x) => x.id !== id));
     try {
       await projectsApi.delete(id);
-      setProjects((prev) => prev.filter((p) => p.id !== id));
-    } catch (e) {
-      console.error('Failed to delete project:', e);
+      toast.success('Project deleted');
+    } catch (e: unknown) {
+      setProjects(prev);
+      toast.danger('Delete failed', e instanceof Error ? e.message : 'Network error');
     }
   };
 
-  const statusColors: Record<string, string> = {
-    draft: 'text-white/40 bg-white/5',
-    storyboarding: 'text-blue-300 bg-blue-500/10',
-    generating: 'text-purple-300 bg-purple-500/10',
-    ready: 'text-green-300 bg-green-500/10',
-    exported: 'text-cyan-300 bg-cyan-500/10',
-  };
+  const open = (id: string) => navigate(`/project/${id}/storyboard`);
 
   return (
-    <div className="min-h-screen pt-20 px-6 pb-24">
-      <div className="max-w-5xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-3">
-            <FolderOpen className="w-6 h-6 text-green-400" />
-            <h1 className="text-2xl font-bold">My Projects</h1>
-          </div>
-          <button
-            onClick={() => navigate('/')}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500/20 to-purple-500/20 border border-blue-500/30 text-blue-300 hover:bg-blue-500/30 transition-all text-sm"
+    <div className="min-h-screen px-6 pb-24 pt-24">
+      <div className="mx-auto max-w-7xl">
+        <div className="mb-6 flex items-start justify-between gap-4">
+          <SectionTitle
+            eyebrow="Director Studio"
+            size="lg"
+            subtitle="Every story you've sketched, generated, or shipped — in one place."
+            actions={
+              <button
+                onClick={() => navigate('/')}
+                className="flex items-center gap-1.5 rounded-md border border-[var(--vs-accent)]/30 bg-[var(--vs-accent)]/10 px-3 py-2 text-xs text-[var(--vs-accent)] transition-colors hover:bg-[var(--vs-accent)]/15"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                New project
+              </button>
+            }
           >
-            <Plus className="w-4 h-4" />
-            New Project
-          </button>
+            Projects
+          </SectionTitle>
         </div>
 
-        {/* Loading */}
-        {isLoading && (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 text-green-400 animate-spin" />
+        {/* Toolbar */}
+        <div className="mb-4 flex flex-wrap items-center gap-2 rounded-[var(--vs-radius-md)] border border-[var(--vs-border)] bg-white/[0.02] p-2">
+          {/* Search */}
+          <div className="relative min-w-[220px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search by name or prompt…"
+              className="w-full rounded-md border border-transparent bg-black/20 py-2 pl-9 pr-3 text-sm text-white/85 placeholder:text-white/30 focus:border-[var(--vs-accent)]/40 focus:outline-none"
+            />
+          </div>
+
+          {/* Status chips */}
+          <div className="flex items-center gap-1 overflow-x-auto">
+            {STATUS_FILTERS.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => setStatus(s.id)}
+                className={cn(
+                  'whitespace-nowrap rounded-md border px-2.5 py-1.5 text-xs transition-colors',
+                  status === s.id
+                    ? 'border-[var(--vs-accent)] bg-[var(--vs-accent)]/15 text-white'
+                    : 'border-[var(--vs-border)] bg-white/[0.02] text-white/55 hover:text-white/85',
+                )}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+
+          {/* View toggle */}
+          <div className="ml-auto flex items-center gap-0.5 rounded-md border border-[var(--vs-border)] bg-black/20 p-0.5">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={cn(
+                'flex h-7 w-7 items-center justify-center rounded transition-colors',
+                viewMode === 'grid' ? 'bg-white/[0.08] text-white' : 'text-white/45 hover:text-white',
+              )}
+              aria-pressed={viewMode === 'grid'}
+              aria-label="Grid view"
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className={cn(
+                'flex h-7 w-7 items-center justify-center rounded transition-colors',
+                viewMode === 'list' ? 'bg-white/[0.08] text-white' : 'text-white/45 hover:text-white',
+              )}
+              aria-pressed={viewMode === 'list'}
+              aria-label="List view"
+            >
+              <List className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Loading skeletons */}
+        {isLoading && projects.length === 0 && (
+          <div
+            className={cn(
+              viewMode === 'grid'
+                ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                : 'space-y-2',
+            )}
+          >
+            {Array.from({ length: viewMode === 'grid' ? 8 : 5 }).map((_, i) => (
+              <Skeleton
+                key={i}
+                className={viewMode === 'grid' ? 'h-64' : 'h-16'}
+              />
+            ))}
           </div>
         )}
 
         {/* Empty */}
-        {!isLoading && projects.length === 0 && (
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-12 text-center">
-            <FolderOpen className="w-12 h-12 text-white/10 mx-auto mb-4" />
-            <p className="text-white/50 text-lg mb-2">No projects yet</p>
-            <p className="text-white/30 text-sm mb-6">Create your first AI-directed video</p>
-            <button
-              onClick={() => navigate('/')}
-              className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 text-white font-medium"
-            >
-              Create Project
-            </button>
+        {!isLoading && filtered.length === 0 && (
+          <EmptyState
+            icon={FolderOpen}
+            eyebrow="Projects"
+            title={
+              search || status !== 'all' ? 'Nothing matches your filters' : 'No projects yet'
+            }
+            description={
+              search || status !== 'all'
+                ? 'Try a different search term or clear filters.'
+                : 'Start a new vibe-first project and the storyboard will materialize itself.'
+            }
+            primaryAction={
+              search || status !== 'all'
+                ? {
+                    label: 'Clear filters',
+                    onClick: () => {
+                      setSearch('');
+                      setStatus('all');
+                    },
+                  }
+                : { label: 'Start a project', onClick: () => navigate('/') }
+            }
+          />
+        )}
+
+        {/* Grid */}
+        {!isLoading && filtered.length > 0 && viewMode === 'grid' && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filtered.map((p) => (
+              <ProjectCard key={p.id} project={p} onOpen={open} onDelete={handleDelete} />
+            ))}
           </div>
         )}
 
-        {/* Project List */}
-        {!isLoading && projects.length > 0 && (
-          <div className="space-y-3">
-            {projects.map((project, i) => (
-              <motion.div
-                key={project.id}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.03 }}
-                onClick={() => navigate(`/project/${project.id}/storyboard`)}
-                className="group flex items-center gap-4 p-4 rounded-xl border border-white/10 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04] cursor-pointer transition-all"
+        {/* List */}
+        {!isLoading && filtered.length > 0 && viewMode === 'list' && (
+          <div className="space-y-2">
+            {filtered.map((p) => (
+              <div
+                key={p.id}
+                onClick={() => open(p.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    open(p.id);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                className="group flex cursor-pointer items-center gap-3 rounded-md border border-[var(--vs-border)] bg-white/[0.02] p-3 transition-colors hover:border-[var(--vs-border-strong)] hover:bg-white/[0.04] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--vs-accent)]/60"
               >
-                {/* Thumbnail */}
-                <div className="w-16 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center flex-shrink-0">
-                  {project.thumbnail_url ? (
-                    <img src={project.thumbnail_url} alt="" className="w-full h-full object-cover rounded-lg" />
+                <div className="h-12 w-20 flex-shrink-0 overflow-hidden rounded-md bg-black/40">
+                  {p.thumbnail_url ? (
+                    <img src={p.thumbnail_url} alt="" className="h-full w-full object-cover" />
                   ) : (
-                    <Film className="w-5 h-5 text-white/15" />
+                    <div className="flex h-full w-full items-center justify-center text-white/30">
+                      <FolderOpen className="h-4 w-4" />
+                    </div>
                   )}
                 </div>
-
-                {/* Info */}
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-white/80 truncate">{project.name}</h3>
-                  <div className="flex items-center gap-3 mt-1 text-xs text-white/30">
-                    <span>{project.aspect_ratio}</span>
-                    <span>{project.target_duration}s</span>
-                    {project.shot_count > 0 && <span>{project.shot_count} shots</span>}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium text-white/90">{p.name}</div>
+                  <div className="mt-0.5 flex items-center gap-3 text-[11px] text-white/40">
+                    {p.aspect_ratio && <span>{p.aspect_ratio}</span>}
+                    {typeof p.target_duration === 'number' && <span>{p.target_duration}s</span>}
+                    {typeof p.shot_count === 'number' && p.shot_count > 0 && (
+                      <span>{p.shot_count} shots</span>
+                    )}
+                    {p.created_at && (
+                      <span>
+                        {new Date(p.created_at).toLocaleDateString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })}
+                      </span>
+                    )}
                   </div>
                 </div>
-
-                {/* Status */}
-                <span className={`px-2.5 py-1 rounded-md text-xs ${statusColors[project.status] || statusColors.draft}`}>
-                  {project.status}
-                </span>
-
-                {/* Time */}
-                <div className="flex items-center gap-1 text-xs text-white/20">
-                  <Clock className="w-3 h-3" />
-                  {project.created_at ? new Date(project.created_at).toLocaleDateString() : ''}
-                </div>
-
-                {/* Delete */}
-                <button
-                  onClick={(e) => { e.stopPropagation(); handleDelete(project.id); }}
-                  className="p-2 rounded-lg text-white/20 hover:text-red-400 hover:bg-red-500/10 opacity-0 group-hover:opacity-100 transition-all"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </motion.div>
+                <Pill tone="neutral" withDot className="capitalize">
+                  {p.status ?? 'draft'}
+                </Pill>
+              </div>
             ))}
           </div>
         )}

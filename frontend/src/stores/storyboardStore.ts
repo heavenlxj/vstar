@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { storyboardApi, projectsApi } from '@/services/api';
 
-interface StoryboardShot {
+export interface StoryboardShot {
   id: string;
   project_id: string;
   shot_number: number;
@@ -24,44 +24,91 @@ interface StoryboardShot {
   sort_order: number;
 }
 
+/**
+ * Subset of StoryboardShot fields that downstream batch-apply may rewrite.
+ * Keep this in sync with cinematic param columns on the kinkora `storyboard_shots` table.
+ */
+export type StoryboardShotPatch = Partial<
+  Pick<
+    StoryboardShot,
+    | 'description'
+    | 'duration'
+    | 'camera_motion'
+    | 'lighting'
+    | 'lens'
+    | 'camera_body'
+    | 'color_palette'
+    | 'focal_length'
+    | 'aperture'
+    | 'speed_curve'
+    | 'character_ids'
+  >
+>;
+
 interface StoryboardState {
-  // Data
+  // ─── Data ─────────────────────────────────────────────────────────────
   shots: StoryboardShot[];
+  /** Legacy single-select pointer. Mirrors `selectedShotIds[0] ?? null`. */
   selectedShotId: string | null;
+  /** Source of truth for selection — supports 0, 1, or N shots. */
+  selectedShotIds: string[];
   isGenerating: boolean;
   isLoading: boolean;
+  /** Set per shot id while a batch apply is in flight. */
+  pendingShotIds: string[];
   error: string | null;
 
-  // Pipeline actions
-  generateStoryboard: (projectId: string, prompt: string, shotCount?: number) => Promise<void>;
+  // ─── Pipeline actions ────────────────────────────────────────────────
+  generateStoryboard: (
+    projectId: string,
+    prompt: string,
+    shotCount?: number,
+    styleGuidance?: string,
+  ) => Promise<void>;
   loadShots: (projectId: string) => Promise<void>;
   updateShot: (shotId: string, data: Partial<StoryboardShot>) => Promise<void>;
   deleteShot: (shotId: string) => Promise<void>;
   reorderShots: (shotIds: string[]) => Promise<void>;
 
-  // Generation
+  // ─── Generation ──────────────────────────────────────────────────────
   generateShotMedia: (shotId: string, outputType?: string, modelId?: string) => Promise<void>;
   batchGenerate: (shotIds: string[], outputType?: string, modelId?: string) => Promise<void>;
 
-  // Selection
+  // ─── Selection (single + multi) ──────────────────────────────────────
   selectShot: (id: string | null) => void;
+  toggleShotSelection: (id: string, additive?: boolean) => void;
+  setShotSelection: (ids: string[]) => void;
+  clearShotSelection: () => void;
+  isShotSelected: (id: string) => boolean;
+
+  // ─── Bulk cinematic apply ────────────────────────────────────────────
+  /**
+   * Apply a cinematic patch to many shots. Resolves after every PUT settles.
+   * On failure, sets `error` but leaves the rest of the batch committed locally.
+   */
+  applyCinematicToShots: (shotIds: string[], patch: StoryboardShotPatch) => Promise<void>;
+
+  // ─── Misc ────────────────────────────────────────────────────────────
   clearError: () => void;
 }
 
 export const useStoryboardStore = create<StoryboardState>((set, get) => ({
   shots: [],
   selectedShotId: null,
+  selectedShotIds: [],
   isGenerating: false,
   isLoading: false,
+  pendingShotIds: [],
   error: null,
 
-  generateStoryboard: async (projectId, prompt, shotCount) => {
+  generateStoryboard: async (projectId, prompt, shotCount, styleGuidance) => {
     set({ isGenerating: true, error: null });
     try {
       const result = await storyboardApi.generate({
         project_id: projectId,
         prompt,
         shot_count: shotCount,
+        style_guidance: styleGuidance,
       });
       set({ shots: result.shots, isGenerating: false });
     } catch (e: any) {
@@ -93,10 +140,14 @@ export const useStoryboardStore = create<StoryboardState>((set, get) => ({
   deleteShot: async (shotId) => {
     try {
       await storyboardApi.deleteShot(shotId);
-      set((s) => ({
-        shots: s.shots.filter((shot) => shot.id !== shotId),
-        selectedShotId: s.selectedShotId === shotId ? null : s.selectedShotId,
-      }));
+      set((s) => {
+        const nextIds = s.selectedShotIds.filter((id) => id !== shotId);
+        return {
+          shots: s.shots.filter((shot) => shot.id !== shotId),
+          selectedShotIds: nextIds,
+          selectedShotId: nextIds[0] ?? null,
+        };
+      });
     } catch (e: any) {
       set({ error: e.message || 'Failed to delete shot' });
     }
@@ -163,6 +214,59 @@ export const useStoryboardStore = create<StoryboardState>((set, get) => ({
     }
   },
 
-  selectShot: (selectedShotId) => set({ selectedShotId }),
+  // ─── Selection ─────────────────────────────────────────────────────
+  selectShot: (selectedShotId) =>
+    set({
+      selectedShotId,
+      selectedShotIds: selectedShotId ? [selectedShotId] : [],
+    }),
+
+  toggleShotSelection: (id, additive = false) => {
+    set((s) => {
+      const has = s.selectedShotIds.includes(id);
+      let next: string[];
+      if (additive) {
+        next = has ? s.selectedShotIds.filter((x) => x !== id) : [...s.selectedShotIds, id];
+      } else {
+        next = has && s.selectedShotIds.length === 1 ? [] : [id];
+      }
+      return { selectedShotIds: next, selectedShotId: next[0] ?? null };
+    });
+  },
+
+  setShotSelection: (ids) =>
+    set({ selectedShotIds: ids, selectedShotId: ids[0] ?? null }),
+
+  clearShotSelection: () => set({ selectedShotIds: [], selectedShotId: null }),
+
+  isShotSelected: (id) => get().selectedShotIds.includes(id),
+
+  // ─── Bulk cinematic apply ──────────────────────────────────────────
+  applyCinematicToShots: async (shotIds, patch) => {
+    if (shotIds.length === 0) return;
+    set((s) => ({ pendingShotIds: Array.from(new Set([...s.pendingShotIds, ...shotIds])) }));
+
+    // Optimistically mirror the patch locally so the UI stays responsive even
+    // while the backend round-trip is in flight. Failures will surface via
+    // `error` but won't roll back — kinkora is the source of truth on next load.
+    set((s) => ({
+      shots: s.shots.map((shot) =>
+        shotIds.includes(shot.id) ? { ...shot, ...patch } : shot,
+      ),
+    }));
+
+    const results = await Promise.allSettled(
+      shotIds.map((id) => storyboardApi.updateShot(id, patch)),
+    );
+    const rejected = results.filter((r) => r.status === 'rejected');
+    const ok = results.length - rejected.length;
+    set((s) => ({
+      pendingShotIds: s.pendingShotIds.filter((id) => !shotIds.includes(id)),
+      error: rejected.length
+        ? `Applied to ${ok}/${results.length} shots; ${rejected.length} failed.`
+        : s.error,
+    }));
+  },
+
   clearError: () => set({ error: null }),
 }));

@@ -1,5 +1,44 @@
 @layer base {
   :root {
+    /* ─── vstar Cinematic tokens (mirror of design/tokens.ts) ──────────
+       Add additive vars so Tailwind utilities and Radix overlays can
+       reach the same palette as the JS-side token module. Keep the
+       shadcn block below untouched for component-library compatibility. */
+    --vs-bg: #06070C;
+    --vs-surface: #0D1018;
+    --vs-surface-elev: #13182A;
+    --vs-border: rgba(255, 255, 255, 0.08);
+    --vs-border-strong: rgba(255, 255, 255, 0.16);
+
+    --vs-accent: #5B8DEF;
+    --vs-accent-violet: #9E6BF0;
+    --vs-accent-cyan: #4DC8E0;
+
+    --vs-success: #3FB950;
+    --vs-warning: #F0B72F;
+    --vs-danger: #F85149;
+
+    --vs-fg: #FFFFFF;
+    --vs-fg-muted: rgba(255, 255, 255, 0.62);
+    --vs-fg-subtle: rgba(255, 255, 255, 0.40);
+    --vs-fg-faint: rgba(255, 255, 255, 0.24);
+
+    --vs-radius-sm: 0.5rem;
+    --vs-radius-md: 0.75rem;
+    --vs-radius-lg: 1rem;
+    --vs-radius-xl: 1.25rem;
+
+    --vs-shadow-s1: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --vs-shadow-s2: 0 4px 16px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    --vs-shadow-s3: 0 8px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    --vs-shadow-s4: 0 25px 80px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+
+    --vs-glass-bg: rgba(13, 16, 24, 0.78);
+    --vs-glass-bg-strong: rgba(13, 16, 24, 0.92);
+    --vs-glass-blur: blur(24px);
+    --vs-glass-blur-strong: blur(40px);
+
+    /* ─── shadcn legacy tokens (kept verbatim for Radix UI components) ─── */
     --background: oklch(0.14 0.004 285.82);
     --foreground: oklch(0.985 0.002 247.86);
     --card: oklch(0.178 0.005 285.82);
@@ -43,5 +82,13 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Cinematic keyframes — namespaced with vs- prefix to avoid collisions
+   with shadcn / tw-animate-css. Consumed by atoms in design/atoms/. */
+@keyframes vs-shimmer {
+  100% {
+    transform: translateX(100%);
   }
 }

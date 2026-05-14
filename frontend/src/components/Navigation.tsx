@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from 'react-router';
 import { motion } from 'motion/react';
 import { Clapperboard, Sparkles, BookOpen, Users, Film, LayoutTemplate, FolderOpen, User, Workflow } from 'lucide-react';
+import { featureFlags } from '@/lib/featureFlags';
 
 const NAV_ITEMS = [
   { path: '/', label: 'Create', icon: Sparkles },
@@ -9,8 +10,13 @@ const NAV_ITEMS = [
   { path: '/editor', label: 'Editor', icon: Film },
 ];
 
-const RIGHT_ITEMS = [
-  { path: '/workflow', label: 'Workflow', icon: Workflow },
+// Right-side items. Workflow is feature-gated; hidden by default per the
+// "stable pipeline first, workflow low priority" product direction.
+// Route stays mounted in App.tsx so power users can deep-link in.
+const RIGHT_ITEMS: { path: string; label: string; icon: typeof Workflow }[] = [
+  ...(featureFlags.enableWorkflow
+    ? [{ path: '/workflow', label: 'Workflow', icon: Workflow }]
+    : []),
   { path: '/templates', label: 'Templates', icon: LayoutTemplate },
   { path: '/projects', label: 'Projects', icon: FolderOpen },
 ];

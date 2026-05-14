@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from 'react-router';
 import { Navigation } from '@/components/Navigation';
+import { ToastViewport } from '@/design/atoms';
 import CreatePage from '@/pages/CreatePage';
 import StoryboardPage from '@/pages/StoryboardPage';
 import CharactersPage from '@/pages/CharactersPage';
@@ -12,17 +13,18 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="relative min-h-screen overflow-hidden">
-        {/* Background Effects */}
+        {/* Ambient cinematic glows — colors mirror palette.accent / accentViolet / accentCyan in design/tokens.ts */}
         <div className="fixed inset-0 z-0">
-          <div className="absolute top-1/4 left-1/3 w-[800px] h-[800px] bg-blue-600/8 rounded-full blur-[150px]" />
-          <div className="absolute bottom-1/4 right-1/3 w-[600px] h-[600px] bg-purple-600/8 rounded-full blur-[150px]" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-cyan-600/5 rounded-full blur-[120px]" />
+          <div className="absolute top-1/4 left-1/3 w-[800px] h-[800px] bg-[color:rgb(91_141_239_/_0.10)] rounded-full blur-[150px]" />
+          <div className="absolute bottom-1/4 right-1/3 w-[600px] h-[600px] bg-[color:rgb(158_107_240_/_0.10)] rounded-full blur-[150px]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[400px] bg-[color:rgb(77_200_224_/_0.06)] rounded-full blur-[120px]" />
         </div>
 
         {/* Navigation */}
         <Navigation />
 
-        {/* Routes */}
+        {/* Routes — `/workflow` stays mounted regardless of nav visibility so
+            deep links keep working when feature flag is off. */}
         <main className="relative z-10">
           <Routes>
             <Route path="/" element={<CreatePage />} />
@@ -38,6 +40,9 @@ export default function App() {
             <Route path="/workflow" element={<WorkflowPage />} />
           </Routes>
         </main>
+
+        {/* Global toast viewport — fixed bottom-right, portal-free. */}
+        <ToastViewport />
       </div>
     </BrowserRouter>
   );
