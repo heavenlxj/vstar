@@ -35,7 +35,7 @@ const RAW_RUNTIME_STATE =
           ["@radix-ui/react-tabs", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:1.1.13"],\
           ["@supabase/supabase-js", "npm:2.105.4"],\
           ["@tailwindcss/vite", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:4.3.0"],\
-          ["@types/node", "npm:22.19.18"],\
+          ["@types/node", "npm:22.19.19"],\
           ["@types/react", "npm:18.3.28"],\
           ["@types/react-dom", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:18.3.7"],\
           ["@vitejs/plugin-react", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:4.7.0"],\
@@ -45,7 +45,7 @@ const RAW_RUNTIME_STATE =
           ["motion", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:12.38.0"],\
           ["react", "npm:18.3.1"],\
           ["react-dom", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:18.3.1"],\
-          ["react-router", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:7.15.0"],\
+          ["react-router", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:7.15.1"],\
           ["tailwind-merge", "npm:3.6.0"],\
           ["tailwindcss", "npm:4.3.0"],\
           ["tw-animate-css", "npm:1.4.0"],\
@@ -1882,7 +1882,7 @@ const RAW_RUNTIME_STATE =
         "packageDependencies": [\
           ["@jridgewell/remapping", "npm:2.3.5"],\
           ["@tailwindcss/node", "npm:4.3.0"],\
-          ["enhanced-resolve", "npm:5.21.2"],\
+          ["enhanced-resolve", "npm:5.21.3"],\
           ["jiti", "npm:2.7.0"],\
           ["lightningcss", "npm:1.32.0"],\
           ["magic-string", "npm:0.30.21"],\
@@ -2117,10 +2117,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["@types/node", [\
-      ["npm:22.19.18", {\
-        "packageLocation": "../../../../.yarn/berry/cache/@types-node-npm-22.19.18-29e14a8654-10c0.zip/node_modules/@types/node/",\
+      ["npm:22.19.19", {\
+        "packageLocation": "../../../../.yarn/berry/cache/@types-node-npm-22.19.19-3d24e4ae91-10c0.zip/node_modules/@types/node/",\
         "packageDependencies": [\
-          ["@types/node", "npm:22.19.18"],\
+          ["@types/node", "npm:22.19.19"],\
           ["undici-types", "npm:6.21.0"]\
         ],\
         "linkType": "HARD"\
@@ -2229,8 +2229,8 @@ const RAW_RUNTIME_STATE =
           ["baseline-browser-mapping", "npm:2.10.29"],\
           ["browserslist", "npm:4.28.2"],\
           ["caniuse-lite", "npm:1.0.30001792"],\
-          ["electron-to-chromium", "npm:1.5.353"],\
-          ["node-releases", "npm:2.0.38"],\
+          ["electron-to-chromium", "npm:1.5.355"],\
+          ["node-releases", "npm:2.0.44"],\
           ["update-browserslist-db", "virtual:8923c4854ee54c9683db1ece07bd6bb7b51fd3d328b956f666f7df11748e3e667e96b548dc7eb350f4baa24ac05db23b149d8355af215d27f6292217fb69ecf9#npm:1.2.3"]\
         ],\
         "linkType": "HARD"\
@@ -2342,19 +2342,19 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["electron-to-chromium", [\
-      ["npm:1.5.353", {\
-        "packageLocation": "../../../../.yarn/berry/cache/electron-to-chromium-npm-1.5.353-bc897d87d1-10c0.zip/node_modules/electron-to-chromium/",\
+      ["npm:1.5.355", {\
+        "packageLocation": "../../../../.yarn/berry/cache/electron-to-chromium-npm-1.5.355-4a0273e8b0-10c0.zip/node_modules/electron-to-chromium/",\
         "packageDependencies": [\
-          ["electron-to-chromium", "npm:1.5.353"]\
+          ["electron-to-chromium", "npm:1.5.355"]\
         ],\
         "linkType": "HARD"\
       }]\
     ]],\
     ["enhanced-resolve", [\
-      ["npm:5.21.2", {\
-        "packageLocation": "../../../../.yarn/berry/cache/enhanced-resolve-npm-5.21.2-11b73d710a-10c0.zip/node_modules/enhanced-resolve/",\
+      ["npm:5.21.3", {\
+        "packageLocation": "../../../../.yarn/berry/cache/enhanced-resolve-npm-5.21.3-8aa6ae5621-10c0.zip/node_modules/enhanced-resolve/",\
         "packageDependencies": [\
-          ["enhanced-resolve", "npm:5.21.2"],\
+          ["enhanced-resolve", "npm:5.21.3"],\
           ["graceful-fs", "npm:4.2.11"],\
           ["tapable", "npm:2.3.3"]\
         ],\
@@ -2849,10 +2849,10 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["node-releases", [\
-      ["npm:2.0.38", {\
-        "packageLocation": "../../../../.yarn/berry/cache/node-releases-npm-2.0.38-d5f42e1d99-10c0.zip/node_modules/node-releases/",\
+      ["npm:2.0.44", {\
+        "packageLocation": "../../../../.yarn/berry/cache/node-releases-npm-2.0.44-405bda900e-10c0.zip/node_modules/node-releases/",\
         "packageDependencies": [\
-          ["node-releases", "npm:2.0.38"]\
+          ["node-releases", "npm:2.0.44"]\
         ],\
         "linkType": "HARD"\
       }]\
@@ -3001,22 +3001,22 @@ const RAW_RUNTIME_STATE =
       }]\
     ]],\
     ["react-router", [\
-      ["npm:7.15.0", {\
-        "packageLocation": "../../../../.yarn/berry/cache/react-router-npm-7.15.0-aad005aa8f-10c0.zip/node_modules/react-router/",\
+      ["npm:7.15.1", {\
+        "packageLocation": "../../../../.yarn/berry/cache/react-router-npm-7.15.1-bea9cc06af-10c0.zip/node_modules/react-router/",\
         "packageDependencies": [\
-          ["react-router", "npm:7.15.0"]\
+          ["react-router", "npm:7.15.1"]\
         ],\
         "linkType": "SOFT"\
       }],\
-      ["virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:7.15.0", {\
-        "packageLocation": "./.yarn/__virtual__/react-router-virtual-250914839b/5/.yarn/berry/cache/react-router-npm-7.15.0-aad005aa8f-10c0.zip/node_modules/react-router/",\
+      ["virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:7.15.1", {\
+        "packageLocation": "./.yarn/__virtual__/react-router-virtual-d2bf034527/5/.yarn/berry/cache/react-router-npm-7.15.1-bea9cc06af-10c0.zip/node_modules/react-router/",\
         "packageDependencies": [\
           ["@types/react", "npm:18.3.28"],\
           ["@types/react-dom", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:18.3.7"],\
           ["cookie", "npm:1.1.1"],\
           ["react", "npm:18.3.1"],\
           ["react-dom", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:18.3.1"],\
-          ["react-router", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:7.15.0"],\
+          ["react-router", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:7.15.1"],\
           ["set-cookie-parser", "npm:2.7.2"]\
         ],\
         "packagePeers": [\
@@ -3314,7 +3314,7 @@ const RAW_RUNTIME_STATE =
           ["@types/jiti", null],\
           ["@types/less", null],\
           ["@types/lightningcss", null],\
-          ["@types/node", "npm:22.19.18"],\
+          ["@types/node", "npm:22.19.19"],\
           ["@types/sass", null],\
           ["@types/sass-embedded", null],\
           ["@types/stylus", null],\
@@ -3378,7 +3378,7 @@ const RAW_RUNTIME_STATE =
           ["@radix-ui/react-tabs", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:1.1.13"],\
           ["@supabase/supabase-js", "npm:2.105.4"],\
           ["@tailwindcss/vite", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:4.3.0"],\
-          ["@types/node", "npm:22.19.18"],\
+          ["@types/node", "npm:22.19.19"],\
           ["@types/react", "npm:18.3.28"],\
           ["@types/react-dom", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:18.3.7"],\
           ["@vitejs/plugin-react", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:4.7.0"],\
@@ -3388,7 +3388,7 @@ const RAW_RUNTIME_STATE =
           ["motion", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:12.38.0"],\
           ["react", "npm:18.3.1"],\
           ["react-dom", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:18.3.1"],\
-          ["react-router", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:7.15.0"],\
+          ["react-router", "virtual:cd606c779118691a507d11919f319eaab7bcdadeb4bee03cbb146d267a14c9a321d14bfae85396655678041d28c4e63ceb585f3bac7e9d7ec7affe2db5ff3854#npm:7.15.1"],\
           ["tailwind-merge", "npm:3.6.0"],\
           ["tailwindcss", "npm:4.3.0"],\
           ["tw-animate-css", "npm:1.4.0"],\

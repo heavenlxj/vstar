@@ -7,6 +7,7 @@ import { useCinematicStore } from '@/stores/cinematicStore';
 import { useStoryboardStore } from '@/stores/storyboardStore';
 import { useVibeStore } from '@/stores/vibeStore';
 import { projectsApi } from '@/services/api';
+import { toast } from '@/design/atoms';
 import { VibeStack } from '@/components/vibe/VibeStack';
 import { MentionInput } from '@/components/MentionInput';
 
@@ -50,15 +51,15 @@ export function CreateHeroV2() {
       navigate(`/project/${project.id}/storyboard`);
     } catch (e) {
       console.error('Failed to create project:', e);
-      storePrompt(finalPrompt.trim());
-      navigate('/storyboard');
+      const msg = e instanceof Error ? e.message : '创建项目或生成分镜失败';
+      toast.danger('未能开始创作', `${msg}。请检查是否已登录、API 是否可达。`);
     } finally {
       setIsCreating(false);
     }
   };
 
-  const goStoryboardQuick = () => {
-    navigate('/storyboard');
+  const goProjects = () => {
+    navigate('/projects');
   };
 
   return (
@@ -130,10 +131,10 @@ export function CreateHeroV2() {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 px-4 py-3 border-t border-white/5">
               <button
                 type="button"
-                onClick={goStoryboardQuick}
+                onClick={goProjects}
                 className="text-xs text-violet-300/80 hover:text-violet-200 underline-offset-2 hover:underline text-left"
               >
-                Quick start: open Storyboard without creating →
+                已有项目？去「项目」打开分镜 →
               </button>
               <div className="flex items-center gap-3 justify-end">
                 {prompt.length > 0 && (
@@ -182,10 +183,10 @@ export function CreateHeroV2() {
             </button>
             <button
               type="button"
-              onClick={goStoryboardQuick}
+              onClick={goProjects}
               className="text-xs text-white/40 hover:text-white/60 underline-offset-2 hover:underline"
             >
-              Quick start → Storyboard
+              已有项目 → 去项目列表
             </button>
           </div>
         )}

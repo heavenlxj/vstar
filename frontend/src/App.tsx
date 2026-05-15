@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router';
 import { Navigation } from '@/components/Navigation';
 import { ToastViewport } from '@/design/atoms';
 import CreatePage from '@/pages/CreatePage';
@@ -29,7 +29,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<CreatePage />} />
             <Route path="/create" element={<CreatePage />} />
-            <Route path="/storyboard" element={<StoryboardPage />} />
+            <Route path="/storyboard" element={<Navigate to="/projects" replace />} />
             <Route path="/project/:id/storyboard" element={<StoryboardPage />} />
             <Route path="/characters" element={<CharactersPage />} />
             <Route path="/project/:id/characters" element={<CharactersPage />} />

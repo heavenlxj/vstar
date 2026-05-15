@@ -1,24 +1,53 @@
 import { NavLink, useLocation } from 'react-router';
 import { motion } from 'motion/react';
-import { Clapperboard, Sparkles, BookOpen, Users, Film, LayoutTemplate, FolderOpen, User, Workflow } from 'lucide-react';
+import { Clapperboard, Sparkles, BookOpen, Users, Film, LayoutTemplate, User, Workflow } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { featureFlags } from '@/lib/featureFlags';
 
-const NAV_ITEMS = [
-  { path: '/', label: 'Create', icon: Sparkles },
-  { path: '/storyboard', label: 'Storyboard', icon: BookOpen },
-  { path: '/characters', label: 'Characters', icon: Users },
-  { path: '/editor', label: 'Editor', icon: Film },
+/** 分镜必须挂在 `/project/:id/storyboard`；入口统一走项目列表，避免无 id 的 `/storyboard` 死循环。 */
+const NAV_ITEMS: {
+  to: string;
+  label: string;
+  icon: LucideIcon;
+  isActive: (pathname: string) => boolean;
+}[] = [
+  {
+    to: '/',
+    label: 'Create',
+    icon: Sparkles,
+    isActive: (p) => p === '/' || p === '/create',
+  },
+  {
+    to: '/projects',
+    label: 'Storyboard',
+    icon: BookOpen,
+    isActive: (p) =>
+      p === '/projects' || /^\/project\/[^/]+\/storyboard(?:\/|$)/.test(p),
+  },
+  {
+    to: '/characters',
+    label: 'Characters',
+    icon: Users,
+    isActive: (p) =>
+      p === '/characters' || /^\/project\/[^/]+\/characters(?:\/|$)/.test(p),
+  },
+  {
+    to: '/editor',
+    label: 'Editor',
+    icon: Film,
+    isActive: (p) => p === '/editor' || /^\/project\/[^/]+\/editor(?:\/|$)/.test(p),
+  },
 ];
 
 // Right-side items. Workflow is feature-gated; hidden by default per the
 // "stable pipeline first, workflow low priority" product direction.
 // Route stays mounted in App.tsx so power users can deep-link in.
+// 项目列表由主导航「Storyboard」进入 `/projects`，此处不再重复「Projects」链接。
 const RIGHT_ITEMS: { path: string; label: string; icon: typeof Workflow }[] = [
   ...(featureFlags.enableWorkflow
     ? [{ path: '/workflow', label: 'Workflow', icon: Workflow }]
     : []),
   { path: '/templates', label: 'Templates', icon: LayoutTemplate },
-  { path: '/projects', label: 'Projects', icon: FolderOpen },
 ];
 
 export function Navigation() {
@@ -46,11 +75,11 @@ export function Navigation() {
         {/* Main Nav */}
         <div className="flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-white/5 border border-white/10">
           {NAV_ITEMS.map((item) => {
-            const isActive = location.pathname === item.path;
+            const isActive = item.isActive(location.pathname);
             return (
               <NavLink
-                key={item.path}
-                to={item.path}
+                key={item.label}
+                to={item.to}
                 className={`relative flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
                   isActive ? 'text-white' : 'text-white/60 hover:text-white/80'
                 }`}

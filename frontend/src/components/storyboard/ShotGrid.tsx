@@ -109,11 +109,11 @@ export function ShotGrid({
         <EmptyState
           icon={Sparkles}
           eyebrow="Storyboard"
-          title="No shots yet"
-          description="Head back to Create, describe the vibe you're after, and the director will draft a storyboard for you."
+          title="还没有镜头"
+          description="请先在首页点击「生成故事板」：系统会创建项目并调用后端大模型生成分镜列表，然后跳转到本页。若已生成但仍为空，请查看首页或接口报错。"
           primaryAction={
             onCreateNew
-              ? { label: 'Create a story', onClick: onCreateNew }
+              ? { label: '返回首页重新生成', onClick: onCreateNew }
               : undefined
           }
         />

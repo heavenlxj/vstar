@@ -132,8 +132,16 @@ export default function EditorPage() {
     if (!projectId) return;
     setIsExporting(true);
     try {
-      await timelineApi.export(projectId);
-      toast.success('Export queued', 'You will be notified when the render is ready.');
+      const result = (await timelineApi.export(projectId)) as {
+        task_id?: string;
+        clip_count?: number;
+      };
+      toast.success(
+        'Export queued',
+        result?.task_id
+          ? `任务 ID：${result.task_id}（${result.clip_count ?? '?'} 段素材）`
+          : '渲染已在后台排队。',
+      );
     } catch (e: unknown) {
       toast.danger('Export failed', e instanceof Error ? e.message : 'Unknown error');
     } finally {

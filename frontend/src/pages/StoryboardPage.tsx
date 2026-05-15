@@ -63,11 +63,18 @@ export default function StoryboardPage() {
 
   useShotPolling(projectId);
 
+  /** Storyboard 必须挂在具体项目下；裸 `/storyboard` 没有 projectId，无法拉片或调用生成 API。 */
   useEffect(() => {
-    if (projectId) {
-      void loadShots(projectId);
-      void loadCharacters(projectId);
+    if (!projectId) {
+      toast.info('请先选择项目', '从「项目」打开一条片子，或回到首页点击「生成故事板」以创建项目。');
+      navigate('/projects', { replace: true });
     }
+  }, [projectId, navigate]);
+
+  useEffect(() => {
+    if (!projectId) return;
+    void loadShots(projectId);
+    void loadCharacters(projectId);
   }, [projectId, loadShots, loadCharacters]);
 
   // ─── Bulk actions wired to the toolbar ──────────────────────────────
@@ -107,6 +114,14 @@ export default function StoryboardPage() {
       toast.danger('Preview failed', 'Could not compile the prompt for that shot.');
     }
   };
+
+  if (!projectId) {
+    return (
+      <div className="fixed inset-0 top-[72px] flex flex-col items-center justify-center gap-2 bg-[var(--vs-bg)] text-sm text-white/45">
+        正在跳转到项目列表…
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 top-[72px] flex flex-col bg-[var(--vs-bg)]">

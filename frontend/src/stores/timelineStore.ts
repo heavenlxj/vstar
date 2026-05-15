@@ -236,7 +236,7 @@ function clipsToApi(clips: TimelineClip[], totalDuration: number) {
   clips.forEach((c) => {
     const key = keyFor[c.track_id];
     if (!key) return;
-    byTrack[key].push({
+    const row: Record<string, unknown> = {
       id: c.id,
       shot_id: c.shot_id ?? undefined,
       source_url: c.source_url ?? '',
@@ -244,7 +244,24 @@ function clipsToApi(clips: TimelineClip[], totalDuration: number) {
       end_time: c.start + c.duration,
       track: c.track_id,
       label: c.label,
-    });
+    };
+    if (c.kind === 'subtitle') {
+      const text =
+        typeof c.meta?.text === 'string' && c.meta.text.trim().length > 0
+          ? c.meta.text
+          : (c.label ?? '');
+      row.text = text;
+      row.duration = c.duration;
+    }
+    if (c.kind === 'music' || c.kind === 'voice' || c.kind === 'sfx') {
+      if (typeof c.volume === 'number') row.volume = c.volume;
+    }
+    if (c.kind === 'video' || c.kind === 'image') {
+      if (c.transition_in) row.transition_in = c.transition_in;
+      if (c.transition_out) row.transition_out = c.transition_out;
+      if (typeof c.fps === 'number') row.fps = c.fps;
+    }
+    byTrack[key].push(row);
   });
   return {
     ...byTrack,

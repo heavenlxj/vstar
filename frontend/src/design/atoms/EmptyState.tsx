@@ -1,9 +1,20 @@
-import type { ComponentType, ReactNode } from 'react';
+import {
+  createElement,
+  isValidElement,
+  type ComponentType,
+  type ReactNode,
+} from 'react';
 import type { LucideProps } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+/** Shorthand for a default-styled CTA button when you don't want to pass JSX. */
+export interface EmptyStateActionSpec {
+  label: string;
+  onClick: () => void;
+}
+
 interface EmptyStateProps {
-  /** Lucide icon component or any element with consistent sizing. */
+  /** Lucide icon component, pre-rendered element, or any small visual. */
   icon?: ComponentType<LucideProps> | ReactNode;
   /** Eyebrow text above the title (small caps). */
   eyebrow?: ReactNode;
@@ -11,14 +22,61 @@ interface EmptyStateProps {
   title: ReactNode;
   /** Body copy explaining what to do next. */
   description?: ReactNode;
-  /** Primary CTA (e.g. <button>). */
-  primaryAction?: ReactNode;
-  /** Secondary CTA. */
-  secondaryAction?: ReactNode;
+  /** Primary CTA — JSX or `{ label, onClick }` shorthand. */
+  primaryAction?: ReactNode | EmptyStateActionSpec;
+  /** Secondary CTA — same as primary. */
+  secondaryAction?: ReactNode | EmptyStateActionSpec;
   /** Container className override. */
   className?: string;
   /** Vertical density. `cozy` for large empty pages, `compact` for inline. */
   size?: 'compact' | 'cozy';
+}
+
+function isReactComponent(thing: unknown): thing is ComponentType<LucideProps> {
+  if (typeof thing === 'function') return true;
+  return (
+    typeof thing === 'object' &&
+    thing !== null &&
+    '$$typeof' in thing &&
+    ('render' in thing || 'type' in thing)
+  );
+}
+
+function renderIcon(icon: ComponentType<LucideProps> | ReactNode | undefined): ReactNode {
+  if (!icon) return null;
+  if (isValidElement(icon)) return icon;
+  if (isReactComponent(icon)) {
+    return createElement(icon, { className: 'h-6 w-6' });
+  }
+  return icon as ReactNode;
+}
+
+function isActionSpec(x: unknown): x is EmptyStateActionSpec {
+  return (
+    typeof x === 'object' &&
+    x !== null &&
+    'label' in x &&
+    typeof (x as EmptyStateActionSpec).label === 'string' &&
+    'onClick' in x &&
+    typeof (x as EmptyStateActionSpec).onClick === 'function'
+  );
+}
+
+function renderAction(action: ReactNode | EmptyStateActionSpec | undefined): ReactNode {
+  if (action === undefined || action === null) return null;
+  if (isValidElement(action)) return action;
+  if (isActionSpec(action)) {
+    return (
+      <button
+        type="button"
+        onClick={action.onClick}
+        className="rounded-lg border border-[var(--vs-accent)]/40 bg-[var(--vs-accent)]/15 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--vs-accent)]/25"
+      >
+        {action.label}
+      </button>
+    );
+  }
+  return action as ReactNode;
 }
 
 /**
@@ -26,7 +84,7 @@ interface EmptyStateProps {
  * Three slots: icon, copy, actions. Stylistically aligned with GlassCard.
  */
 export function EmptyState({
-  icon: Icon,
+  icon,
   eyebrow,
   title,
   description,
@@ -36,6 +94,10 @@ export function EmptyState({
   size = 'cozy',
 }: EmptyStateProps) {
   const pad = size === 'compact' ? 'py-10 px-6' : 'py-16 px-8';
+  const iconNode = renderIcon(icon);
+  const primary = renderAction(primaryAction);
+  const secondary = renderAction(secondaryAction);
+
   return (
     <div
       className={cn(
@@ -45,9 +107,9 @@ export function EmptyState({
         className,
       )}
     >
-      {Icon && (
+      {iconNode && (
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-white/[0.04] text-[var(--vs-fg-subtle)]">
-          {typeof Icon === 'function' ? <Icon className="h-6 w-6" /> : Icon}
+          {iconNode}
         </div>
       )}
       {eyebrow && (
@@ -59,10 +121,10 @@ export function EmptyState({
       {description && (
         <p className="mt-2 max-w-md text-sm text-[var(--vs-fg-muted)]">{description}</p>
       )}
-      {(primaryAction || secondaryAction) && (
-        <div className="mt-6 flex items-center gap-2">
-          {primaryAction}
-          {secondaryAction}
+      {(primary || secondary) && (
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
+          {primary}
+          {secondary}
         </div>
       )}
     </div>

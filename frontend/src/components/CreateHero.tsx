@@ -113,9 +113,8 @@ export function CreateHero() {
     } catch (e) {
       console.error('Failed to create project:', e);
       toast.dismiss(toastId);
-      toast.danger('Generation failed', (e as Error)?.message || 'Storyboard could not be created — falling back to local mode.');
-      storePrompt(effectivePrompt);
-      navigate('/storyboard');
+      const msg = e instanceof Error ? e.message : 'Storyboard could not be created';
+      toast.danger('未能开始创作', `${msg}。请检查登录状态与后端 API。`);
     } finally {
       setIsCreating(false);
     }
