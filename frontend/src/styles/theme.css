@@ -1,35 +1,85 @@
+/* ============================================================
+   VStar Cinematic Design System
+   Synthesis: RunwayML × Linear × Raycast
+   ============================================================ */
+
 @layer base {
   :root {
-    --background: oklch(0.14 0.004 285.82);
-    --foreground: oklch(0.985 0.002 247.86);
-    --card: oklch(0.178 0.005 285.82);
-    --card-foreground: oklch(0.985 0.002 247.86);
-    --popover: oklch(0.14 0.004 285.82);
-    --popover-foreground: oklch(0.985 0.002 247.86);
-    --primary: oklch(0.546 0.245 262.88);
-    --primary-foreground: oklch(0.985 0.002 247.86);
-    --secondary: oklch(0.268 0.007 285.82);
-    --secondary-foreground: oklch(0.985 0.002 247.86);
-    --muted: oklch(0.268 0.007 285.82);
-    --muted-foreground: oklch(0.704 0.015 285.82);
-    --accent: oklch(0.268 0.007 285.82);
-    --accent-foreground: oklch(0.985 0.002 247.86);
-    --destructive: oklch(0.396 0.141 25.72);
-    --destructive-foreground: oklch(0.985 0.002 247.86);
-    --border: oklch(0.268 0.007 285.82);
-    --input: oklch(0.268 0.007 285.82);
-    --input-background: oklch(0.178 0.005 285.82);
-    --ring: oklch(0.546 0.245 262.88);
-    --radius: 0.75rem;
+    /* Canvas — near-black blue-cool undertone */
+    --color-void: #06080a;
+    --color-base: #0a0c0f;
+    --color-surface: #0f1114;
+    --color-elevated: #16181c;
+    --color-hover: rgba(255, 255, 255, 0.03);
 
-    --sidebar-background: oklch(0.14 0.004 285.82);
-    --sidebar-foreground: oklch(0.704 0.015 285.82);
-    --sidebar-primary: oklch(0.546 0.245 262.88);
-    --sidebar-primary-foreground: oklch(0.985 0.002 247.86);
-    --sidebar-accent: oklch(0.268 0.007 285.82);
-    --sidebar-accent-foreground: oklch(0.985 0.002 247.86);
-    --sidebar-border: oklch(0.268 0.007 285.82);
-    --sidebar-ring: oklch(0.546 0.245 262.88);
+    /* Text — 4-level hierarchy, never pure white */
+    --text-primary: #f4f4f5;
+    --text-secondary: #a1a5ab;
+    --text-tertiary: #6b6f76;
+    --text-disabled: #3f4248;
+
+    /* Accent — single brand color, indigo */
+    --accent: #6366f1;
+    --accent-glow: rgba(99, 102, 241, 0.12);
+    --accent-hover: #818cf8;
+    --accent-muted: rgba(99, 102, 241, 0.08);
+
+    /* Semantic */
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --error: #ef4444;
+    --success-muted: rgba(34, 197, 94, 0.1);
+    --error-muted: rgba(239, 68, 68, 0.1);
+
+    /* Borders — semi-transparent white, whisper-thin */
+    --border-subtle: rgba(255, 255, 255, 0.04);
+    --border-default: rgba(255, 255, 255, 0.06);
+    --border-visible: rgba(255, 255, 255, 0.10);
+    --border-active: rgba(99, 102, 241, 0.30);
+
+    /* Radii */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 20px;
+    --radius-pill: 9999px;
+
+    /* Shadows — multi-layer for macOS-native depth */
+    --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 1px 3px rgba(0, 0, 0, 0.4);
+    --shadow-elevated: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 4px 16px rgba(0, 0, 0, 0.5);
+    --shadow-glow: 0 0 60px rgba(99, 102, 241, 0.08);
+    --shadow-button-inset: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+    /* Typography */
+    --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace;
+
+    /* Motion */
+    --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* shadcn/ui compat */
+    --background: var(--color-void);
+    --foreground: var(--text-primary);
+    --card: var(--color-surface);
+    --card-foreground: var(--text-primary);
+    --popover: var(--color-elevated);
+    --popover-foreground: var(--text-primary);
+    --primary: var(--accent);
+    --primary-foreground: #ffffff;
+    --secondary: var(--color-elevated);
+    --secondary-foreground: var(--text-secondary);
+    --muted: var(--color-surface);
+    --muted-foreground: var(--text-tertiary);
+    --accent-c: var(--accent-muted);
+    --accent-foreground: var(--text-primary);
+    --destructive: var(--error);
+    --destructive-foreground: #ffffff;
+    --border: var(--border-default);
+    --input: var(--color-elevated);
+    --input-background: var(--color-surface);
+    --ring: var(--accent);
+    --radius: 0.625rem;
   }
 }
 
@@ -37,11 +87,108 @@
   * {
     border-color: var(--border);
   }
+
   body {
-    background-color: var(--background);
-    color: var(--foreground);
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background-color: var(--color-void);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.1px;
+  }
+
+  /* Glass nav background */
+  .glass-nav {
+    background: rgba(6, 8, 10, 0.72);
+    backdrop-filter: blur(24px) saturate(1.4);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  }
+
+  /* Cinematic ambient background — single radial glow, not blob dots */
+  .cinematic-ambient::before {
+    content: '';
+    position: fixed;
+    top: -20%;
+    left: 20%;
+    width: 900px;
+    height: 900px;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.04) 0%, transparent 70%);
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Flow indicator — step pill styling */
+  .flow-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px 6px 8px;
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid var(--border-default);
+    color: var(--text-tertiary);
+    background: var(--color-surface);
+    transition: all 0.2s var(--ease-out);
+  }
+  .flow-pill[data-active="true"] {
+    background: var(--accent-muted);
+    border-color: var(--border-active);
+    color: var(--accent-hover);
+  }
+  .flow-pill-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .flow-pill[data-active="true"] .flow-pill-num {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* Shot card — cinematic filmstrip */
+  .shot-card {
+    background: var(--color-surface);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    transition: all 0.2s var(--ease-out);
+    cursor: pointer;
+  }
+  .shot-card:hover {
+    border-color: var(--border-visible);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-elevated);
+  }
+  .shot-card[data-selected="true"] {
+    border-color: var(--border-active);
+    box-shadow: 0 0 30px rgba(99, 102, 241, 0.1);
+  }
+
+  /* Shot thumbnail area */
+  .shot-thumb {
+    aspect-ratio: 16 / 9;
+    background: var(--color-void);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Status pulse animation */
+  @keyframes status-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  .status-pulsing {
+    animation: status-pulse 1.5s ease-in-out infinite;
   }
 }

@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { motion } from 'motion/react';
-import { Clapperboard, Sparkles, BookOpen, Users, Film, LayoutTemplate, FolderOpen, User, Workflow, LogOut } from 'lucide-react';
+import { Sparkles, BookOpen, Users, Film, LayoutTemplate, FolderOpen, Workflow, LogOut } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 
 const NAV_ITEMS = [
@@ -33,43 +33,42 @@ export function Navigation() {
 
   return (
     <motion.nav
-      initial={{ opacity: 0, y: -20 }}
+      initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      className="fixed top-0 left-0 right-0 z-50 px-6 py-4"
-      style={{ background: 'rgba(5, 5, 10, 0.8)', backdropFilter: 'blur(20px)' }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      className="fixed top-0 left-0 right-0 z-50 px-6 py-3 glass-nav border-b border-white/[0.04]"
     >
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        {/* Logo */}
-        <NavLink to="/" className="flex items-center gap-3 group">
-          <div className="w-9 h-9 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl flex items-center justify-center group-hover:scale-110 transition-transform">
-            <Clapperboard className="w-5 h-5 text-white" />
+      <div className="max-w-7xl mx-auto flex items-center gap-8">
+        {/* Logo — single accent, no gradient */}
+        <NavLink to="/" className="flex items-center gap-2.5 shrink-0">
+          <div className="w-8 h-8 bg-[var(--accent)] rounded-md flex items-center justify-center shadow-[0_0_20px_rgba(99,102,241,0.3)]">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" className="w-4.5 h-4.5">
+              <rect x="2" y="4" width="20" height="16" rx="2"/><path d="M8 2v4M16 2v4"/><circle cx="12" cy="13" r="2"/><path d="M10 17l-4 3M14 17l4 3"/>
+            </svg>
           </div>
-          <span className="text-lg font-bold bg-gradient-to-r from-blue-400 to-purple-400 bg-clip-text text-transparent">
-            VStar
-          </span>
+          <span className="text-[17px] font-semibold tracking-[-0.3px] text-[var(--text-primary)]">VStar</span>
         </NavLink>
 
-        {/* Main Nav */}
-        <div className="flex items-center gap-1 px-2 py-1.5 rounded-2xl bg-white/5 border border-white/10">
+        {/* Main Nav — capsule pill group */}
+        <div className="flex items-center gap-1 px-1 py-1 rounded-xl bg-[var(--color-surface)] border border-[var(--border-default)]">
           {NAV_ITEMS.map((item) => {
-            const isActive = location.pathname === item.path;
+            const isActive = location.pathname === item.path || (item.path !== '/' && location.pathname.startsWith(item.path));
             return (
               <NavLink
                 key={item.path}
                 to={item.path}
-                className={`relative flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-                  isActive ? 'text-white' : 'text-white/60 hover:text-white/80'
+                className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors duration-150 ${
+                  isActive ? 'text-[var(--text-primary)]' : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)]'
                 }`}
               >
                 {isActive && (
                   <motion.div
                     layoutId="nav-active"
-                    className="absolute inset-0 bg-white/10 rounded-xl border border-white/10"
-                    transition={{ type: 'spring', bounce: 0.2, duration: 0.5 }}
+                    className="absolute inset-0 bg-white/[0.06] rounded-lg shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
+                    transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
                   />
                 )}
-                <item.icon className="w-4 h-4 relative z-10" />
+                <item.icon className={`w-[15px] h-[15px] relative z-10 ${isActive ? 'text-[var(--accent)]' : 'opacity-50'}`} />
                 <span className="relative z-10">{item.label}</span>
               </NavLink>
             );
@@ -77,47 +76,41 @@ export function Navigation() {
         </div>
 
         {/* Right Side */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 ml-auto">
           {RIGHT_ITEMS.map((item) => (
             <NavLink
               key={item.path}
               to={item.path}
               className={({ isActive }) =>
-                `flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
-                  isActive ? 'text-white bg-white/10' : 'text-white/60 hover:text-white/80 hover:bg-white/5'
+                `flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[13px] font-medium transition-colors duration-150 ${
+                  isActive ? 'text-[var(--text-primary)] bg-white/[0.06]' : 'text-[var(--text-tertiary)] hover:text-[var(--text-secondary)] hover:bg-white/[0.03]'
                 }`
               }
             >
-              <item.icon className="w-4 h-4" />
+              <item.icon className="w-[15px] h-[15px] opacity-50" />
               <span>{item.label}</span>
             </NavLink>
           ))}
-          <div className="w-px h-6 bg-white/10" />
+          <div className="w-px h-5 bg-[var(--border-default)] mx-1" />
           <div className="relative" ref={menuRef}>
             {user ? (
               <>
                 <button
                   onClick={() => setMenuOpen(!menuOpen)}
-                  className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center hover:opacity-90 transition-opacity ring-2 ring-transparent hover:ring-white/20"
+                  className="w-7.5 h-7.5 rounded-full bg-[var(--color-elevated)] border border-[var(--border-visible)] flex items-center justify-center hover:border-white/20 transition-colors text-xs font-semibold text-[var(--text-secondary)] cursor-pointer"
                 >
-                  {user.user_metadata?.avatar_url ? (
-                    <img src={user.user_metadata.avatar_url} alt="" className="w-8 h-8 rounded-full object-cover" />
-                  ) : (
-                    <span className="text-xs font-bold text-white">
-                      {(user.email || 'U')[0].toUpperCase()}
-                    </span>
-                  )}
+                  {(user.email || 'U')[0].toUpperCase()}
                 </button>
                 {menuOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-white/10 bg-[rgba(15,15,25,0.95)] backdrop-blur-xl shadow-2xl overflow-hidden z-50">
-                    <div className="px-4 py-3 border-b border-white/5">
-                      <p className="text-sm text-white truncate">{user.email}</p>
+                  <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-[var(--border-default)] bg-[rgba(15,17,20,0.96)] backdrop-blur-xl shadow-[var(--shadow-elevated)] overflow-hidden z-50">
+                    <div className="px-4 py-3 border-b border-[var(--border-subtle)]">
+                      <p className="text-[13px] text-[var(--text-primary)] truncate">{user.email}</p>
                     </div>
                     <button
                       onClick={async () => { setMenuOpen(false); await signOut(); }}
-                      className="w-full flex items-center gap-3 px-4 py-3 text-sm text-white/60 hover:text-white hover:bg-white/5 transition-colors"
+                      className="w-full flex items-center gap-3 px-4 py-2.5 text-[13px] text-[var(--text-tertiary)] hover:text-[var(--text-primary)] hover:bg-white/[0.04] transition-colors cursor-pointer"
                     >
-                      <LogOut className="w-4 h-4" />
+                      <LogOut className="w-4 h-4 opacity-50" />
                       Sign Out
                     </button>
                   </div>
@@ -126,7 +119,7 @@ export function Navigation() {
             ) : (
               <button
                 onClick={() => setShowAuth(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700 text-white text-sm font-medium transition-all"
+                className="flex items-center gap-2 px-4 py-1.5 rounded-lg bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white text-[13px] font-semibold transition-all shadow-[0_0_20px_rgba(99,102,241,0.25)] cursor-pointer"
               >
                 Sign In
               </button>

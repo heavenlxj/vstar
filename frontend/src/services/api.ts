@@ -178,6 +178,40 @@ export const aiDirectorApi = {
     ),
 };
 
+// ==================== ViMax Pipeline ====================
+
+export const vimaxApi = {
+  ideaToStoryboard: (data: {
+    project_id: string;
+    idea: string;
+    user_requirement?: string;
+    style?: string;
+    shot_count?: number;
+    model_id?: string;
+  }) => request<any>('/director/vimax/idea-to-storyboard', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+
+  scriptToStoryboard: (data: {
+    project_id: string;
+    script: string;
+    user_requirement?: string;
+    style?: string;
+    shot_count?: number;
+    model_id?: string;
+  }) => request<any>('/director/vimax/script-to-storyboard', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  }),
+
+  getStatus: (pipelineId: string) =>
+    request<any>(`/director/vimax/pipeline/${pipelineId}/status`),
+
+  cancel: (pipelineId: string) =>
+    request<any>(`/director/vimax/pipeline/${pipelineId}/cancel`, { method: 'POST' }),
+};
+
 // ==================== Audio ====================
 
 export const audioApi = {

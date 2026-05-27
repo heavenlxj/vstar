@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VStar — AI Director Studio (Redesign)</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;450;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   VSTAR REDESIGN — Cinematic Studio Identity
+   Synthesis: RunwayML × Linear × Raycast
+   ============================================================ */
+
+:root {
+  /* Canvas — near-black with blue-cool undertone (Raycast/Runway) */
+  --bg-void: #06080a;
+  --bg-base: #0a0c0f;
+  --bg-surface: #0f1114;
+  --bg-elevated: #16181c;
+  --bg-hover: rgba(255,255,255,0.03);
+
+  /* Text — never pure white, always slightly warm/cool */
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a5ab;
+  --text-tertiary: #6b6f76;
+  --text-disabled: #3f4248;
+
+  /* Accent — single brand color, used sparingly */
+  --accent: #6366f1;
+  --accent-glow: rgba(99, 102, 241, 0.12);
+  --accent-hover: #818cf8;
+
+  /* Borders — semi-transparent white, whisper-thin (Linear) */
+  --border-subtle: rgba(255,255,255,0.04);
+  --border-default: rgba(255,255,255,0.06);
+  --border-visible: rgba(255,255,255,0.10);
+  --border-active: rgba(99, 102, 241, 0.30);
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 9999px;
+
+  /* Shadows — multi-layer macOS-native (Raycast) */
+  --shadow-card: 0 0 0 1px rgba(255,255,255,0.04), 0 1px 3px rgba(0,0,0,0.4);
+  --shadow-elevated: 0 0 0 1px rgba(255,255,255,0.06), 0 4px 16px rgba(0,0,0,0.5);
+  --shadow-glow: 0 0 60px rgba(99,102,241,0.08);
+  --shadow-button-inset: inset 0 1px 0 rgba(255,255,255,0.08);
+
+  /* Motion */
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Type */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--bg-void);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* ============================================================
+   BACKGROUND — Cinematic Ambient Light, Not Blob Dots
+   ============================================================ */
+.cinematic-bg {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none;
+}
+.cinematic-bg::before {
+  content: '';
+  position: absolute;
+  top: -20%; left: 20%;
+  width: 900px; height: 900px;
+  background: radial-gradient(circle, rgba(99,102,241,0.04) 0%, transparent 70%);
+  filter: blur(80px);
+}
+.cinematic-bg::after {
+  content: '';
+  position: absolute;
+  bottom: -10%; right: 10%;
+  width: 700px; height: 700px;
+  background: radial-gradient(circle, rgba(99,102,241,0.03) 0%, transparent 70%);
+  filter: blur(60px);
+}
+
+/* ============================================================
+   NAVIGATION — Minimal, Linear-inspired
+   ============================================================ */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  padding: 12px 24px;
+  background: rgba(6, 8, 10, 0.72);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.nav-inner {
+  max-width: 1280px; margin: 0 auto;
+  display: flex; align-items: center; gap: 32px;
+}
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none;
+}
+.nav-logo-mark {
+  width: 32px; height: 32px;
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 20px rgba(99,102,241,0.3);
+}
+.nav-logo-mark svg { width: 18px; height: 18px; color: #fff; }
+.nav-logo-text {
+  font-size: 17px; font-weight: 600; letter-spacing: -0.3px;
+  color: var(--text-primary);
+}
+
+.nav-links {
+  display: flex; align-items: center; gap: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  padding: 3px;
+}
+.nav-link {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 500;
+  color: var(--text-tertiary);
+  text-decoration: none;
+  transition: all 0.15s var(--ease-out);
+  position: relative;
+}
+.nav-link:hover { color: var(--text-secondary); }
+.nav-link.active {
+  color: var(--text-primary);
+  background: rgba(255,255,255,0.06);
+  box-shadow: var(--shadow-button-inset);
+}
+.nav-link svg { width: 15px; height: 15px; opacity: 0.6; }
+.nav-link.active svg { opacity: 1; color: var(--accent); }
+
+.nav-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.nav-ghost-btn {
+  padding: 7px 16px; border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 500; color: var(--text-secondary);
+  background: transparent; border: none; cursor: pointer;
+  transition: all 0.15s var(--ease-out);
+}
+.nav-ghost-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+.nav-cta {
+  padding: 7px 18px; border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 600;
+  background: var(--accent); color: #fff; border: none; cursor: pointer;
+  transition: all 0.15s var(--ease-out);
+  box-shadow: 0 0 20px rgba(99,102,241,0.25);
+}
+.nav-cta:hover { background: var(--accent-hover); transform: translateY(-1px); }
+
+.nav-avatar {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--bg-elevated);
+  border: 1.5px solid var(--border-visible);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: var(--text-secondary);
+  cursor: pointer;
+}
+
+/* ============================================================
+   CREATE PAGE — Cinematic Hero
+   ============================================================ */
+.create-page {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 120px 24px 160px;
+}
+
+/* Flow Indicator — shows user where they are in the pipeline */
+.flow-indicator {
+  display: flex; align-items: center; gap: 6px;
+  margin-bottom: 48px;
+}
+.flow-step {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 14px 6px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 12px; font-weight: 500;
+  border: 1px solid var(--border-default);
+  color: var(--text-tertiary);
+  background: var(--bg-surface);
+}
+.flow-step.current {
+  background: rgba(99,102,241,0.08);
+  border-color: var(--border-active);
+  color: var(--accent-hover);
+}
+.flow-step.completed {
+  color: var(--text-secondary);
+  border-color: rgba(255,255,255,0.08);
+}
+.flow-step-num {
+  width: 20px; height: 20px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600;
+  background: rgba(255,255,255,0.06);
+}
+.flow-step.current .flow-step-num {
+  background: var(--accent);
+  color: #fff;
+}
+.flow-step.completed .flow-step-num {
+  background: rgba(34,197,94,0.2);
+  color: #22c55e;
+}
+.flow-arrow { color: var(--text-tertiary); font-size: 14px; margin: 0 2px; }
+
+/* Hero */
+.create-hero {
+  text-align: center;
+  max-width: 720px;
+  margin-bottom: 40px;
+}
+.create-hero h1 {
+  font-size: 56px; font-weight: 600; letter-spacing: -1.2px;
+  line-height: 1.08; color: var(--text-primary);
+  margin-bottom: 16px;
+}
+.create-hero h1 .accent {
+  background: linear-gradient(135deg, var(--accent-hover), #a78bfa);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.create-hero p {
+  font-size: 17px; color: var(--text-secondary);
+  letter-spacing: -0.1px; line-height: 1.6;
+}
+
+/* Prompt Box — reimagined */
+.prompt-box {
+  width: 100%; max-width: 640px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  transition: border-color 0.2s var(--ease-out);
+  box-shadow: var(--shadow-card), var(--shadow-glow);
+}
+.prompt-box:focus-within {
+  border-color: var(--border-active);
+  box-shadow: var(--shadow-card), 0 0 40px rgba(99,102,241,0.12);
+}
+.prompt-box-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 14px 20px 0;
+}
+.prompt-chip {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: var(--radius-pill);
+  font-size: 12px; font-weight: 500;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border-default);
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: all 0.15s var(--ease-out);
+}
+.prompt-chip:hover { border-color: var(--border-visible); color: var(--text-secondary); }
+.prompt-chip.active { border-color: var(--border-active); color: var(--accent-hover); background: rgba(99,102,241,0.06); }
+.prompt-chip svg { width: 13px; height: 13px; opacity: 0.5; }
+
+.prompt-box textarea {
+  width: 100%; background: transparent; border: none;
+  color: var(--text-primary); font-family: var(--font-sans);
+  font-size: 18px; font-weight: 400; line-height: 1.6;
+  padding: 16px 20px; resize: none;
+  letter-spacing: -0.1px;
+}
+.prompt-box textarea::placeholder { color: var(--text-disabled); }
+.prompt-box textarea:focus { outline: none; }
+
+.prompt-box-footer {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-subtle);
+}
+.prompt-hint {
+  font-size: 12px; color: var(--text-tertiary);
+  display: flex; align-items: center; gap: 6px;
+}
+.prompt-hint kbd {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border-default);
+  border-radius: 4px;
+  padding: 1px 6px; font-family: var(--font-mono);
+  font-size: 11px; color: var(--text-secondary);
+}
+.prompt-submit {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 22px; border-radius: var(--radius-md);
+  font-size: 14px; font-weight: 600;
+  background: var(--accent); color: #fff; border: none; cursor: pointer;
+  transition: all 0.15s var(--ease-out);
+  box-shadow: 0 0 24px rgba(99,102,241,0.25);
+}
+.prompt-submit:hover { background: var(--accent-hover); transform: translateY(-1px); }
+.prompt-submit:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+.prompt-submit svg { width: 16px; height: 16px; }
+
+/* Example Prompts — cinematic film strips */
+.examples {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+  margin-top: 28px; max-width: 640px;
+}
+.example-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  padding: 8px 14px;
+  font-size: 13px; color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s var(--ease-out);
+  font-weight: 450;
+  letter-spacing: -0.1px;
+  line-height: 1.5;
+}
+.example-card:hover {
+  border-color: var(--border-visible);
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+   FLOATING DIRECTOR PANEL — Bottom Controls
+   ============================================================ */
+.director-panel {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  z-index: 50;
+  display: flex; align-items: center; gap: 0;
+  background: rgba(10, 12, 15, 0.88);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-xl);
+  padding: 4px;
+  box-shadow: var(--shadow-elevated);
+}
+.director-control {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent; border: none; cursor: pointer;
+  transition: all 0.15s var(--ease-out);
+  white-space: nowrap;
+}
+.director-control:hover { color: var(--text-primary); background: var(--bg-hover); }
+.director-control.active {
+  color: var(--text-primary);
+  background: rgba(255,255,255,0.05);
+}
+.director-control svg { width: 15px; height: 15px; opacity: 0.5; }
+.director-control.active svg { opacity: 1; color: var(--accent); }
+.director-divider {
+  width: 1px; height: 20px;
+  background: var(--border-default);
+  margin: 0 2px;
+}
+.director-label {
+  font-size: 11px; font-weight: 600; letter-spacing: 0.5px;
+  color: var(--text-tertiary); text-transform: uppercase;
+  padding: 0 10px;
+}
+.director-value {
+  font-size: 13px; font-weight: 500; color: var(--text-primary);
+}
+
+/* ============================================================
+   STORYBOARD PAGE (Mock)
+   ============================================================ */
+.storyboard-page {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  padding: 100px 24px 40px;
+  max-width: 1280px; margin: 0 auto;
+}
+.storyboard-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 32px;
+}
+.storyboard-title {
+  display: flex; align-items: center; gap: 12px;
+}
+.storyboard-title h2 {
+  font-size: 28px; font-weight: 600; letter-spacing: -0.6px;
+  color: var(--text-primary);
+}
+.storyboard-badge {
+  padding: 3px 10px; border-radius: var(--radius-pill);
+  font-size: 12px; font-weight: 500;
+  background: rgba(99,102,241,0.08);
+  color: var(--accent-hover);
+  border: 1px solid rgba(99,102,241,0.15);
+}
+
+/* Shot Grid — cinematic filmstrip layout */
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 16px;
+}
+.shot-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: all 0.2s var(--ease-out);
+  cursor: pointer;
+}
+.shot-card:hover {
+  border-color: var(--border-visible);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-elevated);
+}
+.shot-card.selected {
+  border-color: var(--border-active);
+  box-shadow: 0 0 30px rgba(99,102,241,0.1);
+}
+
+.shot-thumb {
+  aspect-ratio: 16/9;
+  background: var(--bg-void);
+  display: flex; align-items: center; justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+.shot-thumb-placeholder {
+  width: 60px; height: 60px;
+  border: 1px dashed var(--border-visible);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0.3;
+}
+.shot-thumb-placeholder svg { width: 24px; height: 24px; }
+.shot-number-overlay {
+  position: absolute; top: 12px; left: 12px;
+  padding: 4px 10px; border-radius: var(--radius-sm);
+  font-size: 12px; font-weight: 600; letter-spacing: 0.3px;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(8px);
+  color: var(--text-primary);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.shot-status-dot {
+  position: absolute; top: 12px; right: 12px;
+  width: 8px; height: 8px; border-radius: 50%;
+}
+.shot-status-dot.pending { background: var(--text-tertiary); }
+.shot-status-dot.generating {
+  background: var(--accent);
+  animation: pulse 1.5s infinite;
+}
+.shot-status-dot.done { background: #22c55e; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+.shot-body { padding: 16px; }
+.shot-desc {
+  font-size: 14px; color: var(--text-secondary);
+  line-height: 1.5; display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.shot-meta {
+  display: flex; flex-wrap: wrap; gap: 6px;
+}
+.shot-tag {
+  display: flex; align-items: center; gap: 4px;
+  padding: 3px 9px; border-radius: var(--radius-pill);
+  font-size: 11px; font-weight: 500;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border-default);
+  color: var(--text-tertiary);
+}
+.shot-tag svg { width: 11px; height: 11px; opacity: 0.4; }
+
+/* Empty state */
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center; padding: 80px 40px;
+}
+.empty-state-icon {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: rgba(99,102,241,0.06);
+  border: 1px solid rgba(99,102,241,0.1);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px;
+}
+.empty-state-icon svg { width: 28px; height: 28px; color: var(--accent); opacity: 0.5; }
+.empty-state h3 { font-size: 18px; font-weight: 600; margin-bottom: 8px; color: var(--text-primary); }
+.empty-state p { font-size: 14px; color: var(--text-tertiary); margin-bottom: 20px; }
+
+/* ============================================================
+   GLOBAL BUTTONS
+   ============================================================ */
+.btn-ghost {
+  padding: 8px 16px; border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 500; color: var(--text-secondary);
+  background: transparent; border: 1px solid var(--border-default); cursor: pointer;
+  transition: all 0.15s var(--ease-out);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-ghost:hover { border-color: var(--border-visible); color: var(--text-primary); }
+.btn-ghost svg { width: 15px; height: 15px; opacity: 0.5; }
+
+.btn-primary {
+  padding: 8px 18px; border-radius: var(--radius-md);
+  font-size: 13px; font-weight: 600; color: #fff;
+  background: var(--accent); border: none; cursor: pointer;
+  transition: all 0.15s var(--ease-out);
+  display: inline-flex; align-items: center; gap: 6px;
+  box-shadow: 0 0 20px rgba(99,102,241,0.2);
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-primary svg { width: 15px; height: 15px; }
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .create-hero h1 { font-size: 36px; }
+  .shot-grid { grid-template-columns: 1fr; }
+  .director-panel { gap: 0; padding: 3px; }
+  .director-control { padding: 6px 10px; font-size: 12px; }
+  .director-control span.director-value { display: none; }
+  .director-divider { display: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="cinematic-bg"></div>
+
+<!-- ============================================================
+     NAVIGATION
+     ============================================================ -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo">
+      <div class="nav-logo-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M8 2v4M16 2v4"/><circle cx="12" cy="13" r="2"/><path d="M10 17l-4 3M14 17l4 3"/></svg>
+      </div>
+      <span class="nav-logo-text">VStar</span>
+    </a>
+
+    <div class="nav-links">
+      <a href="#" class="nav-link active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        Create
+      </a>
+      <a href="#" class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+        Storyboard
+      </a>
+      <a href="#" class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-7 8-7s8 3 8 7"/></svg>
+        Characters
+      </a>
+      <a href="#" class="nav-link">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h4M6 12h8M6 16h4"/></svg>
+        Editor
+      </a>
+    </div>
+
+    <div class="nav-right">
+      <button class="nav-ghost-btn">Templates</button>
+      <button class="nav-ghost-btn">Projects</button>
+      <button class="nav-cta">Sign In</button>
+      <div class="nav-avatar">U</div>
+    </div>
+  </div>
+</nav>
+
+<!-- ============================================================
+     CREATE PAGE
+     ============================================================ -->
+<div class="create-page">
+
+  <!-- Pipeline flow indicator -->
+  <div class="flow-indicator">
+    <div class="flow-step current">
+      <span class="flow-step-num">1</span> Create
+    </div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">
+      <span class="flow-step-num">2</span> Storyboard
+    </div>
+    <span class="flow-arrow">→</span>
+    <div class="flow-step">
+      <span class="flow-step-num">3</span> Edit & Export
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <div class="create-hero">
+    <h1>
+      What would you <span class="accent">shoot</span><br>
+      with infinite imagination?
+    </h1>
+    <p>Type a concept. Our AI Director handles scriptwriting, storyboarding, character design, and multi-shot video generation — end to end.</p>
+  </div>
+
+  <!-- Prompt Box -->
+  <div class="prompt-box">
+    <div class="prompt-box-header">
+      <span class="prompt-chip active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Idea
+      </span>
+      <span class="prompt-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Script
+      </span>
+      <span class="prompt-chip">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        @Character
+      </span>
+    </div>
+    <textarea rows="4" placeholder="A lone astronaut discovers alien ruins on Mars at sunset. The ruins glow with ancient energy as she approaches..."></textarea>
+    <div class="prompt-box-footer">
+      <div class="prompt-hint">
+        Press <kbd>⌘</kbd>+<kbd>↵</kbd> to generate
+      </div>
+      <button class="prompt-submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        Generate Storyboard
+      </button>
+    </div>
+  </div>
+
+  <!-- Example Prompts -->
+  <div class="examples">
+    <div class="example-card">A lone astronaut discovers alien ruins on Mars at sunset</div>
+    <div class="example-card">Cyberpunk detective hunts an AI through neon-lit Tokyo</div>
+    <div class="example-card">Two lovers meeting for the last time in a rainy alley</div>
+    <div class="example-card">A documentary about the secret life of deep sea creatures</div>
+  </div>
+</div>
+
+<!-- ============================================================
+     FLOATING DIRECTOR PANEL
+     ============================================================ -->
+<div class="director-panel">
+  <button class="director-control active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/></svg>
+    <span>Genre</span>
+    <span class="director-value">Epic</span>
+  </button>
+  <div class="director-divider"></div>
+  <button class="director-control">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg>
+    <span>16:9</span>
+  </button>
+  <div class="director-divider"></div>
+  <button class="director-control">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <span>30s</span>
+  </button>
+  <div class="director-divider"></div>
+  <span class="director-label">Style</span>
+  <button class="director-control">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+    <span class="director-value">Teal & Orange</span>
+  </button>
+  <button class="director-control">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="22" height="12" rx="2"/><circle cx="12" cy="12" r="4"/></svg>
+    <span class="director-value">Orbit</span>
+  </button>
+</div>
+
+<!-- ============================================================
+     STORYBOARD PAGE (shown below hero)
+     ============================================================ -->
+<div class="storyboard-page" style="padding-top:48px;">
+  <div class="storyboard-header">
+    <div class="storyboard-title">
+      <h2>Storyboard</h2>
+      <span class="storyboard-badge">8 shots · 40s</span>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn-ghost">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+        Edit All
+      </button>
+      <button class="btn-primary">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Generate All Shots
+      </button>
+    </div>
+  </div>
+
+  <div class="shot-grid">
+    <!-- Shot cards with realistic data -->
+    <div class="shot-card selected">
+      <div class="shot-thumb">
+        <div class="shot-thumb-placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </div>
+        <div class="shot-number-overlay">Shot 01</div>
+        <div class="shot-status-dot done"></div>
+      </div>
+      <div class="shot-body">
+        <div class="shot-desc">Wide establishing shot of the Martian landscape at golden hour. The astronaut's ship sits in the foreground, dust settling around it.</div>
+        <div class="shot-meta">
+          <span class="shot-tag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+            Drone Shot
+          </span>
+          <span class="shot-tag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83"/></svg>
+            Sunset Glow
+          </span>
+          <span class="shot-tag">8.0s</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <div class="shot-thumb">
+        <div class="shot-thumb-placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="5"/><path d="M3 21c0-4 4-7 9-7s9 3 9 7"/></svg>
+        </div>
+        <div class="shot-number-overlay">Shot 02</div>
+        <div class="shot-status-dot pending"></div>
+      </div>
+      <div class="shot-body">
+        <div class="shot-desc">Close-up of the astronaut's gloved hand pressing a control panel. Holographic displays flicker to life.</div>
+        <div class="shot-meta">
+          <span class="shot-tag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/></svg>
+            Close-up
+          </span>
+          <span class="shot-tag">5.0s</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <div class="shot-thumb">
+        <div class="shot-thumb-placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="6" width="20" height="12" rx="2"/></svg>
+        </div>
+        <div class="shot-number-overlay">Shot 03</div>
+        <div class="shot-status-dot generating"></div>
+      </div>
+      <div class="shot-body">
+        <div class="shot-desc">POV shot: the airlock door opens with a hiss. The Martian landscape stretches endlessly before the astronaut.</div>
+        <div class="shot-meta">
+          <span class="shot-tag">POV</span>
+          <span class="shot-tag">6.0s</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="shot-card">
+      <div class="shot-thumb">
+        <div class="shot-thumb-placeholder">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+        </div>
+        <div class="shot-number-overlay">Shot 04</div>
+        <div class="shot-status-dot pending"></div>
+      </div>
+      <div class="shot-body">
+        <div class="shot-desc">The astronaut steps onto the red soil. Her boot leaves a deep imprint. She looks up — ancient alien ruins glow in the distance.</div>
+        <div class="shot-meta">
+          <span class="shot-tag">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+            Dolly Out
+          </span>
+          <span class="shot-tag">7.5s</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
